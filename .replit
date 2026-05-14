@@ -24,7 +24,7 @@ timeoutMs = 20000
 [userenv.shared]
 EXPO_PUBLIC_SUPABASE_URL = "https://jxilnjudduetykuxiehp.supabase.co"
 EXPO_PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp4aWxuanVkZHVldHlrdXhpZWhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyMTQ5NDcsImV4cCI6MjA5Mzc5MDk0N30.iJHSz-8QQ_VoUd25E0890PgBfaC4b8igNSSyy9LZVc4"
-EXPO_PUBLIC_EDGE_FUNCTIONS_BASE_URL = "https://jxilnjudduetykuxiehp.functions.supabase.co"
+EXPO_PUBLIC_EDGE_FUNCTIONS_BASE_URL = "https://jxilnjudduetykuxiehp.supabase.co/functions/v1"
 EXPO_PUBLIC_PAYSTACK_PUBLIC_KEY = "pk_live_671fccd651daf066804466572cfd0b7c47df2471"
 
 [[ports]]
