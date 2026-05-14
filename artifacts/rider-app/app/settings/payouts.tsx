@@ -33,6 +33,12 @@ const SUPPORTED_COUNTRIES = [
   { code: 'GH', label: '🇬🇭 Ghana' },
 ];
 
+/** Account number format per country */
+const ACCT_FORMAT: Record<string, { minLen: number; maxLen: number; autoVerify: boolean; hint: string }> = {
+  NG: { minLen: 10, maxLen: 10, autoVerify: true,  hint: '10-digit NUBAN number' },
+  GH: { minLen: 10, maxLen: 16, autoVerify: false, hint: '10–16 digit account number' },
+};
+
 export default function PayoutsSettingsScreen() {
   const { user, profile, payoutAccounts, refreshRider } = useAuth();
 
@@ -106,19 +112,28 @@ export default function PayoutsSettingsScreen() {
   const pickBank = (bank: PaystackBank) => {
     setSelectedBank(bank);
     setBankSearch('');
+    setAccountNumber('');
+    setVerifiedName('');
     setAddStep('enter_number');
   };
 
-  // Auto-verify when 10 digits entered
+  const acctFmt = ACCT_FORMAT[selectedCountry] ?? ACCT_FORMAT.NG;
+
+  // Auto-verify for countries that support it (Nigeria: exactly 10 digits)
   useEffect(() => {
-    if (accountNumber.length === 10 && selectedBank && addStep === 'enter_number') {
+    if (
+      acctFmt.autoVerify &&
+      accountNumber.length === acctFmt.maxLen &&
+      selectedBank &&
+      addStep === 'enter_number'
+    ) {
       verifyAccount();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountNumber]);
 
   const verifyAccount = async () => {
-    if (!selectedBank || accountNumber.length !== 10) return;
+    if (!selectedBank || accountNumber.length < acctFmt.minLen) return;
     setVerifying(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -335,16 +350,37 @@ export default function PayoutsSettingsScreen() {
               <Text style={styles.stepLabel}>Account Number</Text>
               <TextInput
                 style={styles.acctInput}
-                placeholder="0000000000"
+                placeholder={'0'.repeat(acctFmt.minLen)}
                 placeholderTextColor="#4A6B8A"
                 value={accountNumber}
-                onChangeText={v => setAccountNumber(v.replace(/\D/g, '').slice(0, 10))}
+                onChangeText={v => setAccountNumber(v.replace(/\D/g, '').slice(0, acctFmt.maxLen))}
                 keyboardType="numeric"
-                maxLength={10}
+                maxLength={acctFmt.maxLen}
                 autoFocus={addStep === 'enter_number'}
                 editable={addStep === 'enter_number'}
               />
-              <Text style={styles.acctHint}>{accountNumber.length}/10 digits</Text>
+              <Text style={styles.acctHint}>
+                {accountNumber.length}/{acctFmt.maxLen} digits · {acctFmt.hint}
+              </Text>
+
+              {/* Manual verify button (Ghana and other non-auto countries) */}
+              {!acctFmt.autoVerify && addStep === 'enter_number' && !verifying && (
+                <Pressable
+                  style={[
+                    styles.verifyBtn,
+                    accountNumber.length < acctFmt.minLen && styles.verifyBtnDisabled,
+                  ]}
+                  onPress={verifyAccount}
+                  disabled={accountNumber.length < acctFmt.minLen}
+                >
+                  <Text style={[
+                    styles.verifyBtnText,
+                    accountNumber.length < acctFmt.minLen && styles.verifyBtnTextDisabled,
+                  ]}>
+                    Verify Account
+                  </Text>
+                </Pressable>
+              )}
 
               {/* Verifying spinner */}
               {verifying && (
@@ -485,6 +521,13 @@ const styles = StyleSheet.create({
   },
   acctHint: { color: '#4A6B8A', fontSize: 12, marginTop: 6, marginBottom: 4 },
   divider: { height: 1, backgroundColor: '#C5D9F5', marginVertical: 16 },
+  verifyBtn: {
+    marginTop: 14, backgroundColor: '#005CE6', borderRadius: 12,
+    paddingVertical: 14, alignItems: 'center',
+  },
+  verifyBtnDisabled: { backgroundColor: '#EDF3FF' },
+  verifyBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  verifyBtnTextDisabled: { color: '#C5D9F5' },
   verifyingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
   verifyingText: { color: '#4A6B8A', fontSize: 14 },
   verifiedNameRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
