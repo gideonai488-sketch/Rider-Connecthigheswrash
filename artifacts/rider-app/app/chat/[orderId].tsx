@@ -5,7 +5,6 @@ import {
   FlatList,
   Image,
   Keyboard,
-  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -52,11 +51,6 @@ const avatarStyles = StyleSheet.create({
 function ParticipantCard({ profile, role }: ParticipantCardProps) {
   const roleColor = role === 'Customer' ? '#00875A' : '#F59E0B';
 
-  const handleCall = () => {
-    if (!profile?.phone) return;
-    Linking.openURL(`tel:${profile.phone}`);
-  };
-
   return (
     <View style={cardStyles.card}>
       <AvatarCircle profile={profile} size={46} />
@@ -67,17 +61,7 @@ function ParticipantCard({ profile, role }: ParticipantCardProps) {
         <Text style={cardStyles.name} numberOfLines={1}>
           {profile?.full_name ?? 'Loading…'}
         </Text>
-        {profile?.phone ? (
-          <Text style={cardStyles.phone}>{profile.phone}</Text>
-        ) : null}
       </View>
-      <Pressable
-        style={[cardStyles.callBtn, !profile?.phone && cardStyles.callBtnDisabled]}
-        onPress={handleCall}
-        disabled={!profile?.phone}
-      >
-        <Feather name="phone" size={18} color={profile?.phone ? '#005CE6' : '#C5D9F5'} />
-      </Pressable>
     </View>
   );
 }
@@ -106,16 +90,6 @@ const cardStyles = StyleSheet.create({
   },
   roleText: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   name: { color: '#071929', fontSize: 15, fontWeight: '700' },
-  phone: { color: '#4A6B8A', fontSize: 12 },
-  callBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#EDF3FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  callBtnDisabled: { backgroundColor: '#F4F9FF' },
 });
 
 export default function ChatScreen() {
