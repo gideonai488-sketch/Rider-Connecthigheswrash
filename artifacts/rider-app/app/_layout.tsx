@@ -12,7 +12,6 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { RiderProvider } from '@/context/RiderContext';
 import Constants from 'expo-constants';
-import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
@@ -38,14 +37,16 @@ function RootLayoutNav() {
   async function registerForPushNotificationsAsync() {
     if (!user) return;
 
-    // expo-notifications push tokens require a development build with a projectId.
-    // In Expo Go the PushNotificationIOS native module doesn't exist — skip entirely.
+    // expo-notifications requires a development build with a projectId.
+    // In Expo Go the PushNotificationIOS / NativeAppState native modules don't
+    // exist and crash on import — skip entirely here.
     if (Constants.appOwnership === 'expo') return;
-
-    // Web doesn't support push tokens
     if (Platform.OS === 'web') return;
 
     try {
+      // Dynamic import so the module is never evaluated at startup in Expo Go
+      const Notifications = await import('expo-notifications');
+
       const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
       if (existingStatus !== 'granted') {
