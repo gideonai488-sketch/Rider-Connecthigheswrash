@@ -39,10 +39,17 @@ export default function PayoutsSettingsScreen() {
     if (banks.length > 0) return;
     setBanksLoading(true);
     try {
-      const res = await fetch(`${EDGE_BASE}/verify-bank-account?action=list_banks`);
+      // Banks list is a public endpoint — use the public key directly in the app
+      const res = await fetch(
+        'https://api.paystack.co/bank?country=nigeria&perPage=200&use_cursor=false',
+        { headers: { Authorization: `Bearer ${process.env.EXPO_PUBLIC_PAYSTACK_PUBLIC_KEY}` } }
+      );
       const json = await res.json();
-      if (json.banks) setBanks(json.banks);
-      else Alert.alert('Error', json.error ?? 'Could not load banks');
+      if (json.status && json.data) {
+        setBanks(json.data.map((b: any) => ({ id: b.id, name: b.name, code: b.code, slug: b.slug })));
+      } else {
+        Alert.alert('Error', json.message ?? 'Could not load banks');
+      }
     } catch (e: any) {
       Alert.alert('Error', e.message);
     } finally {
