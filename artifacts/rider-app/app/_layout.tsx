@@ -1,7 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -19,9 +19,13 @@ const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   const { session, isLoading, rider, isReadyToWork, user } = useAuth();
+  const segments = useSegments();
 
   useEffect(() => {
     if (isLoading) return;
+    // Never interrupt the phone-verification screen — it navigates itself on success
+    if (segments.some(s => s === 'verify-phone')) return;
+
     if (!session) {
       router.replace('/welcome');
     } else if (!rider) {
@@ -32,7 +36,7 @@ function RootLayoutNav() {
       router.replace('/(tabs)');
       registerForPushNotificationsAsync();
     }
-  }, [session, isLoading, rider, isReadyToWork]);
+  }, [session, isLoading, rider, isReadyToWork, segments]);
 
   async function registerForPushNotificationsAsync() {
     if (!user) return;
