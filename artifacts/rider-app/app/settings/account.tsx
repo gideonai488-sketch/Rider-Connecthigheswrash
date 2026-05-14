@@ -38,8 +38,18 @@ export default function AccountSettingsScreen() {
     Alert.alert('Delete Account', 'Are you sure? This action cannot be undone and you will lose all data.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: async () => {
-          // Implement actual delete logic via Edge function if needed
+          try {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session?.access_token) {
+              await fetch(`${process.env.EXPO_PUBLIC_EDGE_FUNCTIONS_BASE_URL}/delete-account`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({}),
+              });
+            }
+          } catch {}
           await signOut();
+          router.replace('/welcome');
       }}
     ]);
   };
