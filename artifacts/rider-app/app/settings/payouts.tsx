@@ -19,13 +19,34 @@ interface PaystackBank {
 
 type AddStep = 'idle' | 'pick_bank' | 'enter_number' | 'confirm' | 'saving';
 
-export default function PayoutsSettingsScreen() {
-  const { user, payoutAccounts, refreshRider } = useAuth();
+/** Maps ISO-2 country code → Paystack country slug */
+const COUNTRY_MAP: Record<string, string> = {
+  NG: 'nigeria',
+  GH: 'ghana',
+  ZA: 'south africa',
+  KE: 'kenya',
+  EG: 'egypt',
+};
 
-  // Banks list
-  const [banks, setBanks] = useState<PaystackBank[]>([]);
+const SUPPORTED_COUNTRIES = [
+  { code: 'NG', label: '🇳🇬 Nigeria' },
+  { code: 'GH', label: '🇬🇭 Ghana' },
+];
+
+export default function PayoutsSettingsScreen() {
+  const { user, profile, payoutAccounts, refreshRider } = useAuth();
+
+  // Derive the rider's country; default to NG if not in our map
+  const riderCountryCode =
+    (profile?.country_code && COUNTRY_MAP[profile.country_code])
+      ? profile.country_code
+      : 'NG';
+
+  // Banks list — keyed by country code so we cache each separately
+  const [banksByCountry, setBanksByCountry] = useState<Record<string, PaystackBank[]>>({});
   const [banksLoading, setBanksLoading] = useState(false);
   const [bankSearch, setBankSearch] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState(riderCountryCode);
 
   // Add-account flow state
   const [addStep, setAddStep] = useState<AddStep>('idle');
@@ -35,18 +56,21 @@ export default function PayoutsSettingsScreen() {
   const [verifying, setVerifying] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const fetchBanks = useCallback(async () => {
-    if (banks.length > 0) return;
+  const fetchBanks = useCallback(async (countryCode: string) => {
+    if (banksByCountry[countryCode]?.length > 0) return; // already cached
     setBanksLoading(true);
     try {
-      // Banks list is a public endpoint — use the public key directly in the app
+      const paystackCountry = COUNTRY_MAP[countryCode] ?? 'nigeria';
       const res = await fetch(
-        'https://api.paystack.co/bank?country=nigeria&perPage=200&use_cursor=false',
+        `https://api.paystack.co/bank?country=${encodeURIComponent(paystackCountry)}&perPage=200&use_cursor=false`,
         { headers: { Authorization: `Bearer ${process.env.EXPO_PUBLIC_PAYSTACK_PUBLIC_KEY}` } }
       );
       const json = await res.json();
       if (json.status && json.data) {
-        setBanks(json.data.map((b: any) => ({ id: b.id, name: b.name, code: b.code, slug: b.slug })));
+        setBanksByCountry(prev => ({
+          ...prev,
+          [countryCode]: json.data.map((b: any) => ({ id: b.id, name: b.name, code: b.code, slug: b.slug })),
+        }));
       } else {
         Alert.alert('Error', json.message ?? 'Could not load banks');
       }
@@ -55,14 +79,20 @@ export default function PayoutsSettingsScreen() {
     } finally {
       setBanksLoading(false);
     }
-  }, [banks.length]);
+  }, [banksByCountry]);
+
+  const switchCountry = (code: string) => {
+    setSelectedCountry(code);
+    setBankSearch('');
+    fetchBanks(code);
+  };
 
   const startAddFlow = () => {
     setAddStep('pick_bank');
     setSelectedBank(null);
     setAccountNumber('');
     setVerifiedName('');
-    fetchBanks();
+    fetchBanks(selectedCountry);
   };
 
   const cancelFlow = () => {
@@ -167,7 +197,8 @@ export default function PayoutsSettingsScreen() {
     ]);
   };
 
-  const filteredBanks = banks.filter(b =>
+  const currentBanks = banksByCountry[selectedCountry] ?? [];
+  const filteredBanks = currentBanks.filter(b =>
     b.name.toLowerCase().includes(bankSearch.toLowerCase())
   );
 
@@ -181,6 +212,22 @@ export default function PayoutsSettingsScreen() {
             <Feather name="x" size={22} color="#071929" />
           </Pressable>
         </View>
+
+        {/* Country toggle */}
+        <View style={styles.countryRow}>
+          {SUPPORTED_COUNTRIES.map(c => (
+            <Pressable
+              key={c.code}
+              style={[styles.countryTab, selectedCountry === c.code && styles.countryTabActive]}
+              onPress={() => switchCountry(c.code)}
+            >
+              <Text style={[styles.countryTabText, selectedCountry === c.code && styles.countryTabTextActive]}>
+                {c.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
         <View style={styles.searchRow}>
           <Feather name="search" size={16} color="#4A6B8A" style={{ marginRight: 8 }} />
           <TextInput
@@ -390,6 +437,22 @@ const styles = StyleSheet.create({
     padding: 20, paddingTop: 28, borderBottomWidth: 1, borderBottomColor: '#C5D9F5',
   },
   modalTitle: { fontSize: 18, fontWeight: '700', color: '#071929' },
+
+  // Country toggle
+  countryRow: {
+    flexDirection: 'row', gap: 10,
+    paddingHorizontal: 16, paddingVertical: 12,
+    borderBottomWidth: 1, borderBottomColor: '#EDF3FF',
+  },
+  countryTab: {
+    flex: 1, paddingVertical: 10, alignItems: 'center',
+    borderRadius: 24, backgroundColor: '#F4F9FF',
+    borderWidth: 1, borderColor: '#C5D9F5',
+  },
+  countryTabActive: { backgroundColor: '#005CE6', borderColor: '#005CE6' },
+  countryTabText: { color: '#4A6B8A', fontWeight: '700', fontSize: 14 },
+  countryTabTextActive: { color: '#FFFFFF' },
+
   searchRow: {
     flexDirection: 'row', alignItems: 'center',
     margin: 16, backgroundColor: '#EDF3FF',
