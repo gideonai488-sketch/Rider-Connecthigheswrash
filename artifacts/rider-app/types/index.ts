@@ -49,5 +49,6 @@ export interface Payout {
 
 export interface RiderPayoutAccount {
   id: string; rider_id: string; bank_code: string; account_number: string;
-  account_name: string; bank_name: string; is_default: boolean; created_at: string;
+  account_name: string; bank_name: string; is_default: boolean;
+  paystack_recipient_code: string | null; created_at: string;
 }

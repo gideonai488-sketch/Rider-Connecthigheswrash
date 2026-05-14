@@ -5,6 +5,8 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+const PAYSTACK_BASE = 'https://api.paystack.co'
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -19,7 +21,15 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { amount, currency = 'USD' } = await req.json()
+    const secret = Deno.env.get('PAYSTACK_SECRET_KEY')
+    if (!secret) {
+      return new Response(
+        JSON.stringify({ error: 'PAYSTACK_SECRET_KEY not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const { amount, currency = 'NGN' } = await req.json()
 
     if (!amount || typeof amount !== 'number' || amount <= 0) {
       return new Response(
@@ -34,7 +44,6 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } }
     )
 
-    // Identify the calling rider
     const { data: { user }, error: userError } = await supabase.auth.getUser()
     if (userError || !user) {
       return new Response(
@@ -43,35 +52,45 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Ensure rider has a default payout account
+    // Get default payout account with Paystack recipient code
     const { data: account, error: acctError } = await supabase
       .from('rider_payout_accounts')
-      .select('id, bank_name, account_number')
+      .select('id, bank_name, account_number, account_name, paystack_recipient_code')
       .eq('rider_id', user.id)
       .eq('is_default', true)
       .single()
 
     if (acctError || !account) {
       return new Response(
-        JSON.stringify({ error: 'No default payout account configured. Add one in Settings > Payout Accounts.' }),
+        JSON.stringify({ error: 'No default payout account. Add one in Settings > Payout Accounts.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    // Check minimum payout threshold (e.g. $1)
-    if (amount < 1) {
+    if (!account.paystack_recipient_code) {
       return new Response(
-        JSON.stringify({ error: 'Minimum payout amount is 1.00' }),
+        JSON.stringify({ error: 'Your bank account is not verified with Paystack. Please re-add it from Settings > Payout Accounts.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    // Insert payout request
+    // Rider earns 80% — amount is in Naira, Paystack expects kobo (× 100)
+    const riderCut = Math.floor(amount * 0.80)
+    const amountKobo = riderCut * 100
+
+    if (amountKobo < 100) {
+      return new Response(
+        JSON.stringify({ error: 'Minimum payout is ₦1.00' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Insert payout record first (pending)
     const { data: payout, error: insertError } = await supabase
       .from('payouts')
       .insert({
         rider_id: user.id,
-        amount,
+        amount: riderCut,
         currency,
         status: 'pending',
       })
@@ -85,17 +104,51 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Create in-app notification for the rider
+    // Initiate Paystack transfer
+    const transferRes = await fetch(`${PAYSTACK_BASE}/transfer`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${secret}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        source: 'balance',
+        amount: amountKobo,
+        recipient: account.paystack_recipient_code,
+        reason: `Highest Wash rider payout — ${new Date().toISOString().slice(0, 10)}`,
+        reference: `payout_${payout.id}`,
+        currency,
+      }),
+    })
+    const transferData = await transferRes.json()
+
+    if (!transferData.status) {
+      // Mark payout as failed in DB
+      await supabase.from('payouts').update({ status: 'failed' }).eq('id', payout.id)
+      return new Response(
+        JSON.stringify({ error: transferData.message ?? 'Paystack transfer failed' }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Update payout with Paystack transfer code
+    const transferCode = transferData.data?.transfer_code
+    await supabase.from('payouts').update({
+      status: transferData.data?.status === 'success' ? 'paid' : 'processing',
+      paystack_transfer_code: transferCode,
+    }).eq('id', payout.id)
+
+    // Notify the rider
     await supabase.from('notifications').insert({
       user_id: user.id,
       type: 'payout',
-      title: 'Payout Requested',
-      body: `Your request for ${currency} ${amount.toFixed(2)} has been submitted and is being processed.`,
-      data: { payout_id: payout.id },
+      title: 'Payout Initiated',
+      body: `₦${riderCut.toLocaleString()} is on its way to ${account.bank_name} •••${account.account_number.slice(-4)}.`,
+      data: { payout_id: payout.id, transfer_code: transferCode },
     })
 
     return new Response(
-      JSON.stringify({ payout }),
+      JSON.stringify({ payout: { ...payout, transfer_code: transferCode } }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   } catch (err) {

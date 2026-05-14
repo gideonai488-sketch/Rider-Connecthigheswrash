@@ -276,9 +276,13 @@ create table if not exists public.rider_payout_accounts (
   bank_code      text,
   account_number text not null,
   account_name   text not null,
-  is_default     boolean default false not null,
-  created_at     timestamptz default now() not null
+  is_default                boolean default false not null,
+  paystack_recipient_code   text,
+  created_at                timestamptz default now() not null
 );
+
+-- Run this if the table already exists without the column:
+-- ALTER TABLE public.rider_payout_accounts ADD COLUMN IF NOT EXISTS paystack_recipient_code text;
 
 create index if not exists idx_payout_accounts_rider on public.rider_payout_accounts(rider_id);
 

@@ -1,90 +1,426 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, TextInput, Alert, ScrollView } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  StyleSheet, Text, View, TextInput, Alert, ScrollView,
+  Pressable, FlatList, ActivityIndicator, Modal,
+} from 'react-native';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { GradientButton } from '@/components/GradientButton';
-import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { Feather } from '@expo/vector-icons';
+
+const EDGE_BASE = process.env.EXPO_PUBLIC_EDGE_FUNCTIONS_BASE_URL!;
+
+interface PaystackBank {
+  id: number;
+  name: string;
+  code: string;
+  slug: string;
+}
+
+type AddStep = 'idle' | 'pick_bank' | 'enter_number' | 'confirm' | 'saving';
 
 export default function PayoutsSettingsScreen() {
   const { user, payoutAccounts, refreshRider } = useAuth();
-  
-  const [bankName, setBankName] = useState('');
-  const [bankCode, setBankCode] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [accountName, setAccountName] = useState('');
-  const [loading, setLoading] = useState(false);
 
-  const handleAddAccount = async () => {
-    if (!user || !bankName || !accountNumber || !accountName) {
-      Alert.alert('Error', 'Please fill in all fields');
-      return;
-    }
-    setLoading(true);
+  // Banks list
+  const [banks, setBanks] = useState<PaystackBank[]>([]);
+  const [banksLoading, setBanksLoading] = useState(false);
+  const [bankSearch, setBankSearch] = useState('');
+
+  // Add-account flow state
+  const [addStep, setAddStep] = useState<AddStep>('idle');
+  const [selectedBank, setSelectedBank] = useState<PaystackBank | null>(null);
+  const [accountNumber, setAccountNumber] = useState('');
+  const [verifiedName, setVerifiedName] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const fetchBanks = useCallback(async () => {
+    if (banks.length > 0) return;
+    setBanksLoading(true);
     try {
-      await supabase.from('rider_payout_accounts').insert({
-        rider_id: user.id,
-        bank_name: bankName,
-        bank_code: bankCode,
-        account_number: accountNumber,
-        account_name: accountName,
-        is_default: payoutAccounts.length === 0,
-      });
-      await refreshRider();
-      setBankName('');
-      setBankCode('');
-      setAccountNumber('');
-      setAccountName('');
-      Alert.alert('Success', 'Account added successfully');
+      const res = await fetch(`${EDGE_BASE}/verify-bank-account?action=list_banks`);
+      const json = await res.json();
+      if (json.banks) setBanks(json.banks);
+      else Alert.alert('Error', json.error ?? 'Could not load banks');
     } catch (e: any) {
       Alert.alert('Error', e.message);
     } finally {
-      setLoading(false);
+      setBanksLoading(false);
+    }
+  }, [banks.length]);
+
+  const startAddFlow = () => {
+    setAddStep('pick_bank');
+    setSelectedBank(null);
+    setAccountNumber('');
+    setVerifiedName('');
+    fetchBanks();
+  };
+
+  const cancelFlow = () => {
+    setAddStep('idle');
+    setSelectedBank(null);
+    setAccountNumber('');
+    setVerifiedName('');
+    setBankSearch('');
+  };
+
+  const pickBank = (bank: PaystackBank) => {
+    setSelectedBank(bank);
+    setBankSearch('');
+    setAddStep('enter_number');
+  };
+
+  // Auto-verify when 10 digits entered
+  useEffect(() => {
+    if (accountNumber.length === 10 && selectedBank && addStep === 'enter_number') {
+      verifyAccount();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountNumber]);
+
+  const verifyAccount = async () => {
+    if (!selectedBank || accountNumber.length !== 10) return;
+    setVerifying(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${EDGE_BASE}/verify-bank-account`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session?.access_token}`,
+        },
+        body: JSON.stringify({ account_number: accountNumber, bank_code: selectedBank.code }),
+      });
+      const json = await res.json();
+      if (json.account_name) {
+        setVerifiedName(json.account_name);
+        setAddStep('confirm');
+      } else {
+        Alert.alert('Verification Failed', json.error ?? 'Account not found. Check the number and bank.');
+      }
+    } catch (e: any) {
+      Alert.alert('Error', e.message);
+    } finally {
+      setVerifying(false);
     }
   };
 
+  const linkAccount = async () => {
+    if (!user || !selectedBank || !accountNumber || !verifiedName) return;
+    setSaving(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${EDGE_BASE}/link-bank-account`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session?.access_token}`,
+        },
+        body: JSON.stringify({
+          account_number: accountNumber,
+          bank_code: selectedBank.code,
+          bank_name: selectedBank.name,
+          account_name: verifiedName,
+          set_default: payoutAccounts.length === 0,
+        }),
+      });
+      const json = await res.json();
+      if (json.account) {
+        await refreshRider();
+        cancelFlow();
+        Alert.alert('Bank Linked!', `${selectedBank.name} account ending in ${accountNumber.slice(-4)} is now connected.`);
+      } else {
+        Alert.alert('Failed', json.error ?? 'Could not link account. Try again.');
+      }
+    } catch (e: any) {
+      Alert.alert('Error', e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const setDefault = async (id: string) => {
+    if (!user) return;
+    await supabase.from('rider_payout_accounts').update({ is_default: false }).eq('rider_id', user.id);
+    await supabase.from('rider_payout_accounts').update({ is_default: true }).eq('id', id);
+    await refreshRider();
+  };
+
+  const removeAccount = (id: string) => {
+    Alert.alert('Remove Account', 'Remove this payout account?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove', style: 'destructive', onPress: async () => {
+          await supabase.from('rider_payout_accounts').delete().eq('id', id);
+          await refreshRider();
+        },
+      },
+    ]);
+  };
+
+  const filteredBanks = banks.filter(b =>
+    b.name.toLowerCase().includes(bankSearch.toLowerCase())
+  );
+
+  // ── Bank picker modal ────────────────────────────────────────────────────
+  const BankPickerModal = (
+    <Modal visible={addStep === 'pick_bank'} animationType="slide" presentationStyle="pageSheet">
+      <View style={styles.modal}>
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>Select Bank</Text>
+          <Pressable onPress={cancelFlow} hitSlop={8}>
+            <Feather name="x" size={22} color="#071929" />
+          </Pressable>
+        </View>
+        <View style={styles.searchRow}>
+          <Feather name="search" size={16} color="#4A6B8A" style={{ marginRight: 8 }} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search banks…"
+            placeholderTextColor="#4A6B8A"
+            value={bankSearch}
+            onChangeText={setBankSearch}
+            autoFocus
+          />
+        </View>
+        {banksLoading ? (
+          <ActivityIndicator style={{ marginTop: 40 }} color="#005CE6" size="large" />
+        ) : (
+          <FlatList
+            data={filteredBanks}
+            keyExtractor={b => String(b.id)}
+            renderItem={({ item }) => (
+              <Pressable style={styles.bankRow} onPress={() => pickBank(item)}>
+                <Text style={styles.bankRowText}>{item.name}</Text>
+                <Feather name="chevron-right" size={16} color="#C5D9F5" />
+              </Pressable>
+            )}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+          />
+        )}
+      </View>
+    </Modal>
+  );
+
+  // ── Main screen ──────────────────────────────────────────────────────────
   return (
     <View style={styles.container}>
-      <KeyboardAwareScrollViewCompat contentContainerStyle={styles.scroll}>
-        <Text style={styles.sectionTitle}>Your Accounts</Text>
-        {payoutAccounts.map(acc => (
-          <View key={acc.id} style={styles.card}>
-            <View style={styles.accHeader}>
-              <Feather name="credit-card" size={24} color="#005CE6" />
-              {acc.is_default && <View style={styles.defaultBadge}><Text style={styles.defaultText}>Default</Text></View>}
-            </View>
-            <Text style={styles.bankName}>{acc.bank_name}</Text>
-            <Text style={styles.accNum}>•••• {acc.account_number.slice(-4)}</Text>
-            <Text style={styles.accName}>{acc.account_name}</Text>
-          </View>
-        ))}
+      {BankPickerModal}
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
 
-        <Text style={styles.sectionTitle}>Add New Account</Text>
-        <View style={styles.formCard}>
-          <TextInput style={styles.input} placeholder="Bank Name" placeholderTextColor="#4A6B8A" value={bankName} onChangeText={setBankName} />
-          <TextInput style={styles.input} placeholder="Bank Code (Optional)" placeholderTextColor="#4A6B8A" value={bankCode} onChangeText={setBankCode} />
-          <TextInput style={styles.input} placeholder="Account Number" placeholderTextColor="#4A6B8A" value={accountNumber} onChangeText={setAccountNumber} keyboardType="numeric" />
-          <TextInput style={styles.input} placeholder="Account Holder Name" placeholderTextColor="#4A6B8A" value={accountName} onChangeText={setAccountName} />
-          <View style={{ marginTop: 8 }}>
-            <GradientButton title="Add Account" onPress={handleAddAccount} loading={loading} />
-          </View>
-        </View>
-      </KeyboardAwareScrollViewCompat>
+        {/* Existing accounts */}
+        {payoutAccounts.length > 0 && (
+          <>
+            <Text style={styles.sectionTitle}>Your Accounts</Text>
+            {payoutAccounts.map(acc => (
+              <View key={acc.id} style={[styles.card, acc.is_default && styles.cardDefault]}>
+                <View style={styles.accHeader}>
+                  <View style={styles.bankIconWrap}>
+                    <Feather name="credit-card" size={20} color="#005CE6" />
+                  </View>
+                  {acc.is_default && (
+                    <View style={styles.defaultBadge}>
+                      <Text style={styles.defaultText}>Default</Text>
+                    </View>
+                  )}
+                </View>
+                <Text style={styles.bankName}>{acc.bank_name}</Text>
+                <Text style={styles.accNum}>•••• •••• {acc.account_number.slice(-4)}</Text>
+                <Text style={styles.accName}>{acc.account_name}</Text>
+                <View style={styles.accActions}>
+                  {!acc.is_default && (
+                    <Pressable style={styles.accBtn} onPress={() => setDefault(acc.id)}>
+                      <Text style={styles.accBtnText}>Set Default</Text>
+                    </Pressable>
+                  )}
+                  <Pressable style={[styles.accBtn, styles.accBtnDanger]} onPress={() => removeAccount(acc.id)}>
+                    <Text style={[styles.accBtnText, { color: '#D32F2F' }]}>Remove</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ))}
+          </>
+        )}
+
+        {/* Add account — idle state */}
+        {addStep === 'idle' && (
+          <>
+            <Text style={styles.sectionTitle}>
+              {payoutAccounts.length === 0 ? 'Link Your Bank Account' : 'Add Another Account'}
+            </Text>
+            {payoutAccounts.length === 0 && (
+              <View style={styles.emptyHint}>
+                <Feather name="info" size={16} color="#005CE6" />
+                <Text style={styles.emptyHintText}>
+                  Link a bank account to receive your 80% earnings. Verified instantly via Paystack.
+                </Text>
+              </View>
+            )}
+            <GradientButton title="+ Add Bank Account" onPress={startAddFlow} />
+          </>
+        )}
+
+        {/* Step: Enter account number */}
+        {(addStep === 'enter_number' || addStep === 'confirm') && selectedBank && (
+          <>
+            <Text style={styles.sectionTitle}>Add Account</Text>
+            <View style={styles.stepCard}>
+              {/* Selected bank display */}
+              <Pressable style={styles.selectedBankRow} onPress={() => setAddStep('pick_bank')}>
+                <View>
+                  <Text style={styles.stepLabel}>Bank</Text>
+                  <Text style={styles.selectedBankName}>{selectedBank.name}</Text>
+                </View>
+                <Text style={styles.changeText}>Change</Text>
+              </Pressable>
+
+              <View style={styles.divider} />
+
+              <Text style={styles.stepLabel}>Account Number</Text>
+              <TextInput
+                style={styles.acctInput}
+                placeholder="0000000000"
+                placeholderTextColor="#4A6B8A"
+                value={accountNumber}
+                onChangeText={v => setAccountNumber(v.replace(/\D/g, '').slice(0, 10))}
+                keyboardType="numeric"
+                maxLength={10}
+                autoFocus={addStep === 'enter_number'}
+                editable={addStep === 'enter_number'}
+              />
+              <Text style={styles.acctHint}>{accountNumber.length}/10 digits</Text>
+
+              {/* Verifying spinner */}
+              {verifying && (
+                <View style={styles.verifyingRow}>
+                  <ActivityIndicator color="#005CE6" size="small" />
+                  <Text style={styles.verifyingText}>Verifying with Paystack…</Text>
+                </View>
+              )}
+
+              {/* Confirmed name */}
+              {addStep === 'confirm' && verifiedName ? (
+                <>
+                  <View style={styles.divider} />
+                  <Text style={styles.stepLabel}>Account Name (Verified)</Text>
+                  <View style={styles.verifiedNameRow}>
+                    <Feather name="check-circle" size={18} color="#00875A" />
+                    <Text style={styles.verifiedName}>{verifiedName}</Text>
+                  </View>
+                  <Text style={styles.confirmHint}>
+                    Make sure this matches the account you want to receive payouts in.
+                  </Text>
+                  <View style={styles.confirmActions}>
+                    <GradientButton
+                      title={saving ? 'Linking…' : 'Confirm & Link Account'}
+                      onPress={linkAccount}
+                      loading={saving}
+                    />
+                    <Pressable style={styles.cancelBtn} onPress={cancelFlow}>
+                      <Text style={styles.cancelText}>Cancel</Text>
+                    </Pressable>
+                  </View>
+                </>
+              ) : addStep === 'enter_number' && !verifying ? (
+                <Pressable style={styles.cancelBtn} onPress={cancelFlow}>
+                  <Text style={styles.cancelText}>Cancel</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </>
+        )}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFFFF' },
-  scroll: { padding: 24, paddingBottom: 40 },
-  sectionTitle: { color: '#4A6B8A', fontSize: 14, fontWeight: 'bold', marginBottom: 12, marginTop: 16, textTransform: 'uppercase' },
-  card: { backgroundColor: '#F4F9FF', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#C5D9F5', marginBottom: 12 },
-  accHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  defaultBadge: { backgroundColor: 'rgba(0,92,230,0.2)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  defaultText: { color: '#005CE6', fontSize: 10, fontWeight: 'bold' },
-  bankName: { color: '#071929', fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
-  accNum: { color: '#3A7FBD', fontSize: 16, marginBottom: 8, letterSpacing: 2 },
-  accName: { color: '#4A6B8A', fontSize: 14 },
-  formCard: { gap: 16 },
-  input: { backgroundColor: '#EDF3FF', borderWidth: 1, borderColor: '#C5D9F5', borderRadius: 12, padding: 16, color: '#071929', fontSize: 16 },
+  scroll: { padding: 24, paddingBottom: 48 },
+  sectionTitle: {
+    color: '#4A6B8A', fontSize: 12, fontWeight: '700',
+    letterSpacing: 1, marginBottom: 14, marginTop: 8, textTransform: 'uppercase',
+  },
+
+  // Existing account cards
+  card: {
+    backgroundColor: '#F4F9FF', borderRadius: 16, padding: 20,
+    borderWidth: 1, borderColor: '#C5D9F5', marginBottom: 14,
+  },
+  cardDefault: { borderColor: '#005CE6' },
+  accHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  bankIconWrap: {
+    width: 40, height: 40, borderRadius: 12,
+    backgroundColor: '#EDF3FF', alignItems: 'center', justifyContent: 'center',
+  },
+  defaultBadge: { backgroundColor: 'rgba(0,92,230,0.12)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  defaultText: { color: '#005CE6', fontSize: 11, fontWeight: '700' },
+  bankName: { color: '#071929', fontSize: 17, fontWeight: '700', marginBottom: 4 },
+  accNum: { color: '#3A7FBD', fontSize: 15, letterSpacing: 2, marginBottom: 6 },
+  accName: { color: '#4A6B8A', fontSize: 14, marginBottom: 14 },
+  accActions: { flexDirection: 'row', gap: 10 },
+  accBtn: {
+    paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20,
+    backgroundColor: '#EDF3FF', borderWidth: 1, borderColor: '#C5D9F5',
+  },
+  accBtnDanger: { backgroundColor: '#FFF5F5', borderColor: '#FFCDD2' },
+  accBtnText: { color: '#005CE6', fontSize: 13, fontWeight: '600' },
+
+  // Empty hint
+  emptyHint: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: 10,
+    backgroundColor: '#F0F6FF', borderRadius: 12, padding: 14,
+    borderWidth: 1, borderColor: '#C5D9F5', marginBottom: 20,
+  },
+  emptyHintText: { flex: 1, color: '#005CE6', fontSize: 13, lineHeight: 19 },
+
+  // Bank picker modal
+  modal: { flex: 1, backgroundColor: '#FFFFFF' },
+  modalHeader: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    padding: 20, paddingTop: 28, borderBottomWidth: 1, borderBottomColor: '#C5D9F5',
+  },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: '#071929' },
+  searchRow: {
+    flexDirection: 'row', alignItems: 'center',
+    margin: 16, backgroundColor: '#EDF3FF',
+    borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    borderWidth: 1, borderColor: '#C5D9F5',
+  },
+  searchInput: { flex: 1, color: '#071929', fontSize: 15 },
+  bankRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingVertical: 16, paddingHorizontal: 20,
+  },
+  bankRowText: { color: '#071929', fontSize: 15, fontWeight: '500' },
+  separator: { height: 1, backgroundColor: '#F4F9FF', marginHorizontal: 20 },
+
+  // Add flow step card
+  stepCard: {
+    backgroundColor: '#F4F9FF', borderRadius: 16, padding: 20,
+    borderWidth: 1, borderColor: '#C5D9F5',
+  },
+  selectedBankRow: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16,
+  },
+  selectedBankName: { color: '#071929', fontSize: 16, fontWeight: '700', marginTop: 2 },
+  changeText: { color: '#005CE6', fontSize: 14, fontWeight: '600' },
+  stepLabel: { color: '#4A6B8A', fontSize: 12, fontWeight: '600', letterSpacing: 0.5, marginBottom: 6 },
+  acctInput: {
+    backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#C5D9F5',
+    borderRadius: 12, padding: 16, color: '#071929', fontSize: 20,
+    fontWeight: '700', letterSpacing: 3,
+  },
+  acctHint: { color: '#4A6B8A', fontSize: 12, marginTop: 6, marginBottom: 4 },
+  divider: { height: 1, backgroundColor: '#C5D9F5', marginVertical: 16 },
+  verifyingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
+  verifyingText: { color: '#4A6B8A', fontSize: 14 },
+  verifiedNameRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  verifiedName: { color: '#071929', fontSize: 17, fontWeight: '700' },
+  confirmHint: { color: '#4A6B8A', fontSize: 13, lineHeight: 18, marginBottom: 20 },
+  confirmActions: { gap: 12 },
+  cancelBtn: { alignItems: 'center', paddingVertical: 12 },
+  cancelText: { color: '#4A6B8A', fontSize: 14, textDecorationLine: 'underline' },
 });
