@@ -136,16 +136,6 @@ export default function PayoutsSettingsScreen() {
 
   const verifyAccount = async () => {
     if (!selectedBank || accountNumber.length < acctFmt.minLen) return;
-
-    // Ghana: Paystack does not support /bank/resolve for GH accounts.
-    // Use the rider's registered name and go straight to confirm.
-    if (!acctFmt.autoVerify) {
-      const fallbackName = profile?.full_name?.trim() || 'Account Holder';
-      setVerifiedName(fallbackName);
-      setAddStep('confirm');
-      return;
-    }
-
     setVerifying(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -162,7 +152,12 @@ export default function PayoutsSettingsScreen() {
         setVerifiedName(json.account_name);
         setAddStep('confirm');
       } else {
-        Alert.alert('Verification Failed', json.error ?? 'Account not found. Check the number and bank.');
+        // Show the full response so we can diagnose the exact Paystack error
+        const detail = json.error ?? 'Unknown error';
+        Alert.alert(
+          'Verification Failed',
+          `${detail}\n\nBank: ${selectedBank.code}\nAccount: ${accountNumber}\n\nFull response: ${JSON.stringify(json)}`
+        );
       }
     } catch (e: any) {
       Alert.alert('Error', e.message);

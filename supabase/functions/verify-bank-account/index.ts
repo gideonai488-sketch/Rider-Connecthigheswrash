@@ -55,7 +55,9 @@ Deno.serve(async (req) => {
 
     // ── Resolve account number ───────────────────────────────────────────────
     if (req.method === 'POST') {
-      const { account_number, bank_code } = await req.json()
+      const body = await req.json()
+      const { account_number, bank_code } = body
+
       if (!account_number || !bank_code) {
         return new Response(
           JSON.stringify({ error: 'account_number and bank_code are required' }),
@@ -63,17 +65,22 @@ Deno.serve(async (req) => {
         )
       }
 
-      const res = await fetch(
-        `${PAYSTACK_BASE}/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`,
-        { headers: paystackHeaders }
-      )
+      const resolveUrl = `${PAYSTACK_BASE}/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`
+      const res = await fetch(resolveUrl, { headers: paystackHeaders })
       const data = await res.json()
+
       if (!data.status) {
+        // Return the full Paystack response so clients can show the real error
         return new Response(
-          JSON.stringify({ error: data.message ?? 'Could not verify account. Check the number and try again.' }),
+          JSON.stringify({
+            error: data.message ?? 'Could not verify account',
+            paystack_status: res.status,
+            paystack_raw: data,
+          }),
           { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         )
       }
+
       return new Response(
         JSON.stringify({
           account_name: data.data.account_name,
