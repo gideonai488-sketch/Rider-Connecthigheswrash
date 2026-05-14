@@ -8,7 +8,7 @@ import { GradientButton } from '@/components/GradientButton';
 import { EarningsCard } from '@/components/EarningsCard';
 
 export default function EarningsScreen() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const insets = useSafeAreaInsets();
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [totalEarned, setTotalEarned] = useState(0);
@@ -65,7 +65,7 @@ export default function EarningsScreen() {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify({ amount: Number(payoutAmount), currency: 'USD' })
+          body: JSON.stringify({ amount: Number(payoutAmount), currency: profile?.currency ?? 'USD' })
         });
         if (res.ok) {
           Alert.alert('Success', 'Payout requested successfully');

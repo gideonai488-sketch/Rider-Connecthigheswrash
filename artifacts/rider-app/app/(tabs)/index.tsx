@@ -11,6 +11,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientButton } from '@/components/GradientButton';
 import { router } from 'expo-router';
 
+function getGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export default function HomeScreen() {
   const { user, profile, rider } = useAuth();
   const { isOnline, toggleOnline } = useRider();
@@ -65,7 +72,7 @@ export default function HomeScreen() {
     <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 100 }]}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.greeting}>Good morning,</Text>
+          <Text style={styles.greeting}>{getGreeting()},</Text>
           <Text style={styles.name}>{profile?.full_name || 'Rider'}</Text>
         </View>
         <OnlineToggle isOnline={isOnline} onToggle={toggleOnline} />

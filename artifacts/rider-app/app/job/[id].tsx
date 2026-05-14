@@ -17,6 +17,7 @@ export default function JobDetailScreen() {
   const { currentLocation } = useRider();
   const [order, setOrder] = useState<Order | null>(null);
   const [items, setItems] = useState<OrderItem[]>([]);
+  const [customerPhone, setCustomerPhone] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -26,7 +27,17 @@ export default function JobDetailScreen() {
       supabase.from('hw_orders').select('*').eq('id', id).single(),
       supabase.from('hw_order_items').select('*').eq('order_id', id)
     ]);
-    if (orderData) setOrder(orderData);
+    if (orderData) {
+      setOrder(orderData);
+      if (orderData.customer_id) {
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('phone')
+          .eq('id', orderData.customer_id)
+          .single();
+        setCustomerPhone(profileData?.phone ?? null);
+      }
+    }
     if (itemsData) setItems(itemsData);
     setLoading(false);
   };
@@ -135,8 +146,11 @@ export default function JobDetailScreen() {
               <Text style={styles.locLabel}>Pickup (Customer)</Text>
               <Text style={styles.locAddress}>{order.pickup_address}</Text>
             </View>
-            <Pressable style={styles.callBtn} onPress={() => Linking.openURL('tel:1234567890')}>
-              <Feather name="phone" size={16} color="#005CE6" />
+            <Pressable
+              style={[styles.callBtn, !customerPhone && styles.callBtnDisabled]}
+              onPress={() => customerPhone ? Linking.openURL(`tel:${customerPhone}`) : Alert.alert('No number', 'Customer phone number is not available.')}
+            >
+              <Feather name="phone" size={16} color={customerPhone ? '#005CE6' : '#C5D9F5'} />
             </Pressable>
           </View>
           <View style={styles.line} />
@@ -146,8 +160,11 @@ export default function JobDetailScreen() {
               <Text style={styles.locLabel}>Drop-off (Merchant)</Text>
               <Text style={styles.locAddress}>{order.merchant_address}</Text>
             </View>
-            <Pressable style={styles.callBtn} onPress={() => Linking.openURL('tel:0987654321')}>
-              <Feather name="phone" size={16} color="#005CE6" />
+            <Pressable
+              style={[styles.callBtn, styles.callBtnDisabled]}
+              onPress={() => Alert.alert('No number', 'Merchant phone number is not available.')}
+            >
+              <Feather name="phone" size={16} color="#C5D9F5" />
             </Pressable>
           </View>
         </View>
@@ -214,6 +231,7 @@ const styles = StyleSheet.create({
   locLabel: { color: '#4A6B8A', fontSize: 12, marginBottom: 2 },
   locAddress: { color: '#071929', fontSize: 14, fontWeight: '500' },
   callBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,92,230,0.1)', alignItems: 'center', justifyContent: 'center' },
+  callBtnDisabled: { backgroundColor: '#EDF3FF' },
   fareRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
   fareLabel: { color: '#4A6B8A', fontSize: 14 },
   fareValue: { color: '#071929', fontSize: 14 },
