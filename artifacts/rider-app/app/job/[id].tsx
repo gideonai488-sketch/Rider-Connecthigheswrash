@@ -122,7 +122,7 @@ export default function JobDetailScreen() {
         <View style={styles.header}>
           <StatusBadge status={order.status} />
           <Pressable style={styles.chatBtn} onPress={() => router.push(`/chat/${order.id}`)}>
-            <Feather name="message-circle" size={20} color="#F0F0FA" />
+            <Feather name="message-circle" size={20} color="#EEF5FF" />
             <Text style={styles.chatText}>Chat</Text>
           </Pressable>
         </View>
@@ -136,7 +136,7 @@ export default function JobDetailScreen() {
               <Text style={styles.locAddress}>{order.pickup_address}</Text>
             </View>
             <Pressable style={styles.callBtn} onPress={() => Linking.openURL('tel:1234567890')}>
-              <Feather name="phone" size={16} color="#6C6FF5" />
+              <Feather name="phone" size={16} color="#00BFFF" />
             </Pressable>
           </View>
           <View style={styles.line} />
@@ -147,7 +147,7 @@ export default function JobDetailScreen() {
               <Text style={styles.locAddress}>{order.merchant_address}</Text>
             </View>
             <Pressable style={styles.callBtn} onPress={() => Linking.openURL('tel:0987654321')}>
-              <Feather name="phone" size={16} color="#6C6FF5" />
+              <Feather name="phone" size={16} color="#00BFFF" />
             </Pressable>
           </View>
         </View>
@@ -180,7 +180,7 @@ export default function JobDetailScreen() {
               {i < items.length - 1 && <View style={styles.divider} />}
             </View>
           ))}
-          {items.length === 0 && <Text style={{color: '#7B7E99'}}>No items listed.</Text>}
+          {items.length === 0 && <Text style={{color: '#4A8AAA'}}>No items listed.</Text>}
         </View>
 
       </ScrollView>
@@ -201,29 +201,29 @@ export default function JobDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
+  container: { flex: 1, backgroundColor: '#020D1C' },
   scroll: { padding: 24, paddingBottom: 40 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
-  chatBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1A1C35', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, gap: 6 },
-  chatText: { color: '#F0F0FA', fontWeight: 'bold' },
-  sectionTitle: { color: '#F0F0FA', fontSize: 18, fontWeight: 'bold', marginBottom: 12, marginTop: 8 },
-  card: { backgroundColor: '#141525', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#1E2040', marginBottom: 24 },
+  chatBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#071E3A', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, gap: 6 },
+  chatText: { color: '#EEF5FF', fontWeight: 'bold' },
+  sectionTitle: { color: '#EEF5FF', fontSize: 18, fontWeight: 'bold', marginBottom: 12, marginTop: 8 },
+  card: { backgroundColor: '#051828', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#0D3362', marginBottom: 24 },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#22C55E' },
-  line: { width: 2, height: 24, backgroundColor: '#1E2040', marginLeft: 5, marginVertical: 4 },
-  locLabel: { color: '#7B7E99', fontSize: 12, marginBottom: 2 },
-  locAddress: { color: '#F0F0FA', fontSize: 14, fontWeight: '500' },
-  callBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(108,111,245,0.1)', alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#00E5A0' },
+  line: { width: 2, height: 24, backgroundColor: '#0D3362', marginLeft: 5, marginVertical: 4 },
+  locLabel: { color: '#4A8AAA', fontSize: 12, marginBottom: 2 },
+  locAddress: { color: '#EEF5FF', fontSize: 14, fontWeight: '500' },
+  callBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,191,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   fareRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
-  fareLabel: { color: '#7B7E99', fontSize: 14 },
-  fareValue: { color: '#F0F0FA', fontSize: 14 },
-  divider: { height: 1, backgroundColor: '#1E2040', marginVertical: 8 },
-  fareLabelTotal: { color: '#F0F0FA', fontSize: 16, fontWeight: 'bold' },
-  fareValueTotal: { color: '#22C55E', fontSize: 18, fontWeight: 'bold' },
+  fareLabel: { color: '#4A8AAA', fontSize: 14 },
+  fareValue: { color: '#EEF5FF', fontSize: 14 },
+  divider: { height: 1, backgroundColor: '#0D3362', marginVertical: 8 },
+  fareLabelTotal: { color: '#EEF5FF', fontSize: 16, fontWeight: 'bold' },
+  fareValueTotal: { color: '#00E5A0', fontSize: 18, fontWeight: 'bold' },
   itemRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 12 },
-  itemQty: { color: '#6C6FF5', fontSize: 14, fontWeight: 'bold', width: 24 },
-  itemName: { color: '#F0F0FA', fontSize: 14, flex: 1 },
-  footer: { padding: 24, borderTopWidth: 1, borderTopColor: '#1E2040', backgroundColor: '#141525' },
-  disabledBtn: { backgroundColor: '#1A1C35', paddingVertical: 16, borderRadius: 16, alignItems: 'center' },
-  disabledText: { color: '#7B7E99', fontWeight: 'bold', fontSize: 16 },
+  itemQty: { color: '#00BFFF', fontSize: 14, fontWeight: 'bold', width: 24 },
+  itemName: { color: '#EEF5FF', fontSize: 14, flex: 1 },
+  footer: { padding: 24, borderTopWidth: 1, borderTopColor: '#0D3362', backgroundColor: '#051828' },
+  disabledBtn: { backgroundColor: '#071E3A', paddingVertical: 16, borderRadius: 16, alignItems: 'center' },
+  disabledText: { color: '#4A8AAA', fontWeight: 'bold', fontSize: 16 },
 });

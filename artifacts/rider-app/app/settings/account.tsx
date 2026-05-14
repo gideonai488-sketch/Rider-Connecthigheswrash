@@ -59,10 +59,10 @@ export default function AccountSettingsScreen() {
       <KeyboardAwareScrollViewCompat contentContainerStyle={styles.scroll}>
         <Text style={styles.sectionTitle}>Personal Details</Text>
         <View style={styles.formCard}>
-          <TextInput style={styles.input} placeholder="Full Name" placeholderTextColor="#7B7E99" value={fullName} onChangeText={setFullName} />
-          <TextInput style={styles.input} placeholder="Phone Number" placeholderTextColor="#7B7E99" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-          <TextInput style={styles.input} placeholder="City" placeholderTextColor="#7B7E99" value={city} onChangeText={setCity} />
-          <TextInput style={styles.input} placeholder="Area" placeholderTextColor="#7B7E99" value={area} onChangeText={setArea} />
+          <TextInput style={styles.input} placeholder="Full Name" placeholderTextColor="#4A8AAA" value={fullName} onChangeText={setFullName} />
+          <TextInput style={styles.input} placeholder="Phone Number" placeholderTextColor="#4A8AAA" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+          <TextInput style={styles.input} placeholder="City" placeholderTextColor="#4A8AAA" value={city} onChangeText={setCity} />
+          <TextInput style={styles.input} placeholder="Area" placeholderTextColor="#4A8AAA" value={area} onChangeText={setArea} />
           <View style={{ marginTop: 8 }}>
             <GradientButton title="Save Changes" onPress={handleSave} loading={loading} />
           </View>
@@ -78,11 +78,11 @@ export default function AccountSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
+  container: { flex: 1, backgroundColor: '#020D1C' },
   scroll: { padding: 24, paddingBottom: 40 },
-  sectionTitle: { color: '#7B7E99', fontSize: 14, fontWeight: 'bold', marginBottom: 16, textTransform: 'uppercase' },
+  sectionTitle: { color: '#4A8AAA', fontSize: 14, fontWeight: 'bold', marginBottom: 16, textTransform: 'uppercase' },
   formCard: { gap: 16 },
-  input: { backgroundColor: '#1A1C35', borderWidth: 1, borderColor: '#1E2040', borderRadius: 12, padding: 16, color: '#F0F0FA', fontSize: 16 },
+  input: { backgroundColor: '#071E3A', borderWidth: 1, borderColor: '#0D3362', borderRadius: 12, padding: 16, color: '#EEF5FF', fontSize: 16 },
   deleteBtn: { backgroundColor: 'rgba(239, 68, 68, 0.1)', borderWidth: 1, borderColor: '#EF4444', borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
   deleteText: { color: '#EF4444', fontSize: 16, fontWeight: 'bold' },
 });

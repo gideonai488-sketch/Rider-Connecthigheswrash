@@ -7,7 +7,7 @@ export function NotificationItem({ notification, onPress }: { notification: Noti
   return (
     <Pressable onPress={onPress} style={[styles.container, !notification.read && styles.unread]}>
       <View style={styles.iconContainer}>
-        <Feather name={notification.type === 'order' ? 'package' : 'bell'} size={20} color={notification.read ? '#7B7E99' : '#6C6FF5'} />
+        <Feather name={notification.type === 'order' ? 'package' : 'bell'} size={20} color={notification.read ? '#4A8AAA' : '#00BFFF'} />
       </View>
       <View style={styles.content}>
         <Text style={[styles.title, !notification.read && styles.unreadText]}>{notification.title}</Text>
@@ -22,14 +22,14 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     padding: 16,
-    backgroundColor: '#141525',
+    backgroundColor: '#051828',
     borderBottomWidth: 1,
-    borderBottomColor: '#1E2040',
+    borderBottomColor: '#0D3362',
   },
   unread: {
-    backgroundColor: '#1A1C35',
+    backgroundColor: '#071E3A',
     borderLeftWidth: 3,
-    borderLeftColor: '#6C6FF5',
+    borderLeftColor: '#00BFFF',
   },
   iconContainer: {
     marginRight: 16,
@@ -39,22 +39,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    color: '#C0C2D8',
+    color: '#A0C8E0',
     fontSize: 16,
     fontWeight: '500',
     marginBottom: 4,
   },
   unreadText: {
-    color: '#F0F0FA',
+    color: '#EEF5FF',
     fontWeight: 'bold',
   },
   body: {
-    color: '#7B7E99',
+    color: '#4A8AAA',
     fontSize: 14,
     marginBottom: 8,
   },
   time: {
-    color: '#7B7E99',
+    color: '#4A8AAA',
     fontSize: 12,
   },
 });

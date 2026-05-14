@@ -48,7 +48,7 @@ export default function WelcomeScreen() {
 
         {/* Bottom gradient + content */}
         <LinearGradient
-          colors={['transparent', 'rgba(5,5,18,0.82)', '#050512']}
+          colors={['transparent', 'rgba(1,12,26,0.82)', '#010C1A']}
           locations={[0, 0.45, 1]}
           style={styles.gradient}
         >
@@ -72,7 +72,7 @@ export default function WelcomeScreen() {
           {/* Get Started */}
           <Pressable style={styles.ctaBtn} onPress={handleGetStarted} android_ripple={{ color: '#ddd' }}>
             <Text style={styles.ctaBtnText}>Get started</Text>
-            <Feather name="arrow-right" size={18} color="#0D0E1A" style={{ marginLeft: 6 }} />
+            <Feather name="arrow-right" size={18} color="#020D1C" style={{ marginLeft: 6 }} />
           </Pressable>
 
           {/* Already have account */}
@@ -82,7 +82,7 @@ export default function WelcomeScreen() {
 
           {/* Trust line */}
           <View style={styles.trustRow}>
-            <Feather name="shield" size={13} color="#7B7E99" />
+            <Feather name="shield" size={13} color="#4A8AAA" />
             <Text style={styles.trustText}>Verified riders · Insured trips</Text>
           </View>
 
@@ -112,7 +112,7 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#050512',
+    backgroundColor: '#010C1A',
   },
   hero: {
     flex: 1,
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   logoRole: {
-    color: '#A0A3C0',
+    color: '#78B4D0',
     fontSize: 10,
     fontWeight: '600',
     letterSpacing: 2,
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#00E5A0',
   },
   badgeText: {
     color: '#FFFFFF',
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   headlineAccent: {
-    color: '#6C6FF5',
+    color: '#00BFFF',
   },
 
   // Subtitle
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   ctaBtnText: {
-    color: '#0D0E1A',
+    color: '#020D1C',
     fontSize: 16,
     fontWeight: '700',
   },
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   trustText: {
-    color: '#7B7E99',
+    color: '#4A8AAA',
     fontSize: 12,
   },
 
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   statLabel: {
-    color: '#7B7E99',
+    color: '#4A8AAA',
     fontSize: 11,
     fontWeight: '500',
   },

@@ -21,7 +21,7 @@ export function GradientButton({ title, onPress, loading = false, disabled = fal
   return (
     <Pressable onPress={handlePress} disabled={disabled || loading} style={({ pressed }) => [styles.container, pressed && styles.pressed, disabled && styles.disabled]}>
       <LinearGradient
-        colors={['#6C6FF5', '#A855F7']}
+        colors={['#00BFFF', '#0055E6']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.gradient}

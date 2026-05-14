@@ -68,11 +68,11 @@ export default function JobsScreen() {
         keyExtractor={item => item.id}
         renderItem={({ item }) => <JobCard order={item} />}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 100 }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#6C6FF5" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00BFFF" />}
         ListEmptyComponent={
           !loading ? (
             <View style={styles.emptyState}>
-              <Feather name={filter === 'active' ? 'briefcase' : 'check-circle'} size={48} color="#1E2040" style={styles.emptyIcon} />
+              <Feather name={filter === 'active' ? 'briefcase' : 'check-circle'} size={48} color="#0D3362" style={styles.emptyIcon} />
               <Text style={styles.emptyTitle}>No {filter} jobs</Text>
               <Text style={styles.emptyText}>
                 {filter === 'active' ? "You don't have any active jobs right now." : "You haven't completed any jobs yet."}
@@ -86,17 +86,17 @@ export default function JobsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
+  container: { flex: 1, backgroundColor: '#020D1C' },
   header: { padding: 24, paddingBottom: 16 },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#F0F0FA' },
+  title: { fontSize: 28, fontWeight: 'bold', color: '#EEF5FF' },
   tabsRow: { flexDirection: 'row', paddingHorizontal: 24, marginBottom: 16, gap: 12 },
-  tab: { flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: '#141525', borderRadius: 24, borderWidth: 1, borderColor: '#1E2040' },
-  activeTab: { backgroundColor: '#6C6FF5', borderColor: '#6C6FF5' },
-  tabText: { color: '#7B7E99', fontWeight: 'bold' },
+  tab: { flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: '#051828', borderRadius: 24, borderWidth: 1, borderColor: '#0D3362' },
+  activeTab: { backgroundColor: '#00BFFF', borderColor: '#00BFFF' },
+  tabText: { color: '#4A8AAA', fontWeight: 'bold' },
   activeTabText: { color: '#FFFFFF' },
   list: { padding: 24, paddingTop: 8 },
   emptyState: { alignItems: 'center', justifyContent: 'center', padding: 40, marginTop: 40 },
   emptyIcon: { marginBottom: 16 },
-  emptyTitle: { color: '#F0F0FA', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  emptyText: { color: '#7B7E99', textAlign: 'center' },
+  emptyTitle: { color: '#EEF5FF', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
+  emptyText: { color: '#4A8AAA', textAlign: 'center' },
 });

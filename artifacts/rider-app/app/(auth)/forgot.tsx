@@ -27,7 +27,7 @@ export default function ForgotPasswordScreen() {
     <View style={styles.container}>
       <KeyboardAwareScrollViewCompat contentContainerStyle={styles.scroll}>
         <Link href="/(auth)/sign-in" style={styles.backLink}>
-          <Feather name="arrow-left" size={24} color="#F0F0FA" />
+          <Feather name="arrow-left" size={24} color="#EEF5FF" />
         </Link>
         <View style={styles.header}>
           <Text style={styles.title}>Reset Password</Text>
@@ -36,7 +36,7 @@ export default function ForgotPasswordScreen() {
 
         {sent ? (
           <View style={styles.successBox}>
-            <Feather name="check-circle" size={48} color="#22C55E" style={{ marginBottom: 16 }} />
+            <Feather name="check-circle" size={48} color="#00E5A0" style={{ marginBottom: 16 }} />
             <Text style={styles.successTitle}>Email Sent</Text>
             <Text style={styles.successText}>Check your inbox for the password reset link.</Text>
             <View style={{ marginTop: 24, width: '100%' }}>
@@ -48,7 +48,7 @@ export default function ForgotPasswordScreen() {
             <TextInput
               style={styles.input}
               placeholder="Email"
-              placeholderTextColor="#7B7E99"
+              placeholderTextColor="#4A8AAA"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
@@ -65,15 +65,15 @@ export default function ForgotPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
+  container: { flex: 1, backgroundColor: '#020D1C' },
   scroll: { flexGrow: 1, padding: 24, paddingTop: 60 },
   backLink: { marginBottom: 32 },
   header: { marginBottom: 40 },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#F0F0FA', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#7B7E99' },
+  title: { fontSize: 28, fontWeight: 'bold', color: '#EEF5FF', marginBottom: 8 },
+  subtitle: { fontSize: 16, color: '#4A8AAA' },
   form: { gap: 16 },
-  input: { backgroundColor: '#1A1C35', borderWidth: 1, borderColor: '#1E2040', borderRadius: 12, padding: 16, color: '#F0F0FA', fontSize: 16 },
-  successBox: { alignItems: 'center', backgroundColor: '#141525', padding: 32, borderRadius: 16, borderWidth: 1, borderColor: '#1E2040' },
-  successTitle: { fontSize: 20, fontWeight: 'bold', color: '#F0F0FA', marginBottom: 8 },
-  successText: { color: '#7B7E99', textAlign: 'center' },
+  input: { backgroundColor: '#071E3A', borderWidth: 1, borderColor: '#0D3362', borderRadius: 12, padding: 16, color: '#EEF5FF', fontSize: 16 },
+  successBox: { alignItems: 'center', backgroundColor: '#051828', padding: 32, borderRadius: 16, borderWidth: 1, borderColor: '#0D3362' },
+  successTitle: { fontSize: 20, fontWeight: 'bold', color: '#EEF5FF', marginBottom: 8 },
+  successText: { color: '#4A8AAA', textAlign: 'center' },
 });

@@ -2,17 +2,17 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
 const STATUS_COLORS: Record<string, string> = {
-  assigned: '#6C6FF5',
+  assigned: '#00BFFF',
   picked_up: '#3B82F6',
   washing: '#F59E0B',
-  ready_for_rider: '#22C55E',
-  delivered: '#10B981',
-  broadcast: '#9CA3AF',
+  ready_for_rider: '#00E5A0',
+  delivered: '#00D4A0',
+  broadcast: '#7BB0C8',
   cancelled: '#EF4444',
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  const color = STATUS_COLORS[status] || '#9CA3AF';
+  const color = STATUS_COLORS[status] || '#7BB0C8';
   const label = status.replace(/_/g, ' ').toUpperCase();
 
   return (

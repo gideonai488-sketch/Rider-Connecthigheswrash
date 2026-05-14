@@ -95,7 +95,7 @@ export default function EarningsScreen() {
         data={payouts}
         keyExtractor={item => item.id}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 100 }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#6C6FF5" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00BFFF" />}
         ListHeaderComponent={
           <>
             <View style={styles.statsRow}>
@@ -133,7 +133,7 @@ export default function EarningsScreen() {
             <TextInput
               style={styles.input}
               placeholder="Amount (e.g. 50)"
-              placeholderTextColor="#7B7E99"
+              placeholderTextColor="#4A8AAA"
               keyboardType="numeric"
               value={payoutAmount}
               onChangeText={setPayoutAmount}
@@ -152,26 +152,26 @@ export default function EarningsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
+  container: { flex: 1, backgroundColor: '#020D1C' },
   header: { padding: 24, paddingBottom: 16 },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#F0F0FA' },
+  title: { fontSize: 28, fontWeight: 'bold', color: '#EEF5FF' },
   list: { padding: 24 },
   statsRow: { flexDirection: 'row', gap: 16, marginBottom: 24 },
-  sectionTitle: { color: '#F0F0FA', fontSize: 20, fontWeight: 'bold', marginBottom: 16 },
-  payoutCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#141525', padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#1E2040', marginBottom: 12 },
-  payoutAmount: { color: '#F0F0FA', fontSize: 16, fontWeight: 'bold', marginBottom: 4 },
-  payoutDate: { color: '#7B7E99', fontSize: 12 },
+  sectionTitle: { color: '#EEF5FF', fontSize: 20, fontWeight: 'bold', marginBottom: 16 },
+  payoutCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#051828', padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#0D3362', marginBottom: 12 },
+  payoutAmount: { color: '#EEF5FF', fontSize: 16, fontWeight: 'bold', marginBottom: 4 },
+  payoutDate: { color: '#4A8AAA', fontSize: 12 },
   badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
   badgeSuccess: { backgroundColor: 'rgba(34, 197, 94, 0.2)' },
   badgePending: { backgroundColor: 'rgba(245, 158, 11, 0.2)' },
   badgeText: { fontSize: 10, fontWeight: 'bold' },
-  badgeTextSuccess: { color: '#22C55E' },
+  badgeTextSuccess: { color: '#00E5A0' },
   badgeTextPending: { color: '#F59E0B' },
-  emptyText: { color: '#7B7E99', textAlign: 'center', marginTop: 32 },
+  emptyText: { color: '#4A8AAA', textAlign: 'center', marginTop: 32 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: '#141525', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 },
-  modalTitle: { color: '#F0F0FA', fontSize: 20, fontWeight: 'bold', marginBottom: 16 },
-  input: { backgroundColor: '#1A1C35', borderWidth: 1, borderColor: '#1E2040', borderRadius: 12, padding: 16, color: '#F0F0FA', fontSize: 16 },
+  modalContent: { backgroundColor: '#051828', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 },
+  modalTitle: { color: '#EEF5FF', fontSize: 20, fontWeight: 'bold', marginBottom: 16 },
+  input: { backgroundColor: '#071E3A', borderWidth: 1, borderColor: '#0D3362', borderRadius: 12, padding: 16, color: '#EEF5FF', fontSize: 16 },
   cancelBtn: { alignItems: 'center', paddingVertical: 16 },
   cancelText: { color: '#EF4444', fontWeight: 'bold', fontSize: 16 },
 });

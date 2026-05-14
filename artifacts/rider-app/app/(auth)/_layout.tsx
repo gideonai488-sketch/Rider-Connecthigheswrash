@@ -4,10 +4,10 @@ export default function AuthLayout() {
   return (
     <Stack
       screenOptions={{
-        contentStyle: { backgroundColor: '#0D0E1A' },
-        headerStyle: { backgroundColor: '#0D0E1A' },
-        headerTintColor: '#6C6FF5',
-        headerTitleStyle: { color: '#F0F0FA', fontWeight: '600', fontSize: 17 },
+        contentStyle: { backgroundColor: '#020D1C' },
+        headerStyle: { backgroundColor: '#020D1C' },
+        headerTintColor: '#00BFFF',
+        headerTitleStyle: { color: '#EEF5FF', fontWeight: '600', fontSize: 17 },
         headerShadowVisible: false,
         headerBackTitle: 'Back',
       }}

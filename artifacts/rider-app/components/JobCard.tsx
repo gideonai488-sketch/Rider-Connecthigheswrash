@@ -35,9 +35,9 @@ export function JobCard({ order }: { order: Order }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#141525',
+    backgroundColor: '#051828',
     borderWidth: 1,
-    borderColor: '#1E2040',
+    borderColor: '#0D3362',
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   price: {
-    color: '#22C55E',
+    color: '#00E5A0',
     fontWeight: 'bold',
     fontSize: 16,
   },
@@ -60,12 +60,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   label: {
-    color: '#7B7E99',
+    color: '#4A8AAA',
     fontSize: 12,
     marginBottom: 4,
   },
   address: {
-    color: '#F0F0FA',
+    color: '#EEF5FF',
     fontSize: 14,
     fontWeight: '500',
   },
@@ -76,11 +76,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     borderTopWidth: 1,
-    borderTopColor: '#1E2040',
+    borderTopColor: '#0D3362',
     paddingTop: 12,
   },
   footerText: {
-    color: '#7B7E99',
+    color: '#4A8AAA',
     fontSize: 12,
   },
 });

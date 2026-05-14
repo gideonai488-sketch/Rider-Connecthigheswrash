@@ -50,7 +50,7 @@ export default function PayoutsSettingsScreen() {
         {payoutAccounts.map(acc => (
           <View key={acc.id} style={styles.card}>
             <View style={styles.accHeader}>
-              <Feather name="credit-card" size={24} color="#6C6FF5" />
+              <Feather name="credit-card" size={24} color="#00BFFF" />
               {acc.is_default && <View style={styles.defaultBadge}><Text style={styles.defaultText}>Default</Text></View>}
             </View>
             <Text style={styles.bankName}>{acc.bank_name}</Text>
@@ -61,10 +61,10 @@ export default function PayoutsSettingsScreen() {
 
         <Text style={styles.sectionTitle}>Add New Account</Text>
         <View style={styles.formCard}>
-          <TextInput style={styles.input} placeholder="Bank Name" placeholderTextColor="#7B7E99" value={bankName} onChangeText={setBankName} />
-          <TextInput style={styles.input} placeholder="Bank Code (Optional)" placeholderTextColor="#7B7E99" value={bankCode} onChangeText={setBankCode} />
-          <TextInput style={styles.input} placeholder="Account Number" placeholderTextColor="#7B7E99" value={accountNumber} onChangeText={setAccountNumber} keyboardType="numeric" />
-          <TextInput style={styles.input} placeholder="Account Holder Name" placeholderTextColor="#7B7E99" value={accountName} onChangeText={setAccountName} />
+          <TextInput style={styles.input} placeholder="Bank Name" placeholderTextColor="#4A8AAA" value={bankName} onChangeText={setBankName} />
+          <TextInput style={styles.input} placeholder="Bank Code (Optional)" placeholderTextColor="#4A8AAA" value={bankCode} onChangeText={setBankCode} />
+          <TextInput style={styles.input} placeholder="Account Number" placeholderTextColor="#4A8AAA" value={accountNumber} onChangeText={setAccountNumber} keyboardType="numeric" />
+          <TextInput style={styles.input} placeholder="Account Holder Name" placeholderTextColor="#4A8AAA" value={accountName} onChangeText={setAccountName} />
           <View style={{ marginTop: 8 }}>
             <GradientButton title="Add Account" onPress={handleAddAccount} loading={loading} />
           </View>
@@ -75,16 +75,16 @@ export default function PayoutsSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
+  container: { flex: 1, backgroundColor: '#020D1C' },
   scroll: { padding: 24, paddingBottom: 40 },
-  sectionTitle: { color: '#7B7E99', fontSize: 14, fontWeight: 'bold', marginBottom: 12, marginTop: 16, textTransform: 'uppercase' },
-  card: { backgroundColor: '#141525', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#1E2040', marginBottom: 12 },
+  sectionTitle: { color: '#4A8AAA', fontSize: 14, fontWeight: 'bold', marginBottom: 12, marginTop: 16, textTransform: 'uppercase' },
+  card: { backgroundColor: '#051828', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#0D3362', marginBottom: 12 },
   accHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  defaultBadge: { backgroundColor: 'rgba(108,111,245,0.2)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  defaultText: { color: '#6C6FF5', fontSize: 10, fontWeight: 'bold' },
-  bankName: { color: '#F0F0FA', fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
-  accNum: { color: '#C0C2D8', fontSize: 16, marginBottom: 8, letterSpacing: 2 },
-  accName: { color: '#7B7E99', fontSize: 14 },
+  defaultBadge: { backgroundColor: 'rgba(0,191,255,0.2)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  defaultText: { color: '#00BFFF', fontSize: 10, fontWeight: 'bold' },
+  bankName: { color: '#EEF5FF', fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
+  accNum: { color: '#A0C8E0', fontSize: 16, marginBottom: 8, letterSpacing: 2 },
+  accName: { color: '#4A8AAA', fontSize: 14 },
   formCard: { gap: 16 },
-  input: { backgroundColor: '#1A1C35', borderWidth: 1, borderColor: '#1E2040', borderRadius: 12, padding: 16, color: '#F0F0FA', fontSize: 16 },
+  input: { backgroundColor: '#071E3A', borderWidth: 1, borderColor: '#0D3362', borderRadius: 12, padding: 16, color: '#EEF5FF', fontSize: 16 },
 });

@@ -95,7 +95,7 @@ export default function HomeScreen() {
         <JobCard order={activeJob} />
       ) : (
         <View style={styles.emptyState}>
-          <Feather name="map" size={48} color="#1E2040" style={styles.emptyIcon} />
+          <Feather name="map" size={48} color="#0D3362" style={styles.emptyIcon} />
           <Text style={styles.emptyTitle}>No active job</Text>
           <Text style={styles.emptyText}>
             {isOnline ? 'Waiting for incoming requests...' : 'Toggle online to receive jobs'}
@@ -107,19 +107,19 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
+  container: { flex: 1, backgroundColor: '#020D1C' },
   content: { padding: 24 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 },
-  greeting: { color: '#7B7E99', fontSize: 16 },
-  name: { color: '#F0F0FA', fontSize: 24, fontWeight: 'bold' },
+  greeting: { color: '#4A8AAA', fontSize: 16 },
+  name: { color: '#EEF5FF', fontSize: 24, fontWeight: 'bold' },
   statsRow: { flexDirection: 'row', gap: 12, marginBottom: 32 },
-  statCard: { flex: 1, backgroundColor: '#141525', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#1E2040' },
-  statLabel: { color: '#7B7E99', fontSize: 12, marginBottom: 8 },
-  statValue: { color: '#F0F0FA', fontSize: 18, fontWeight: 'bold' },
+  statCard: { flex: 1, backgroundColor: '#051828', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#0D3362' },
+  statLabel: { color: '#4A8AAA', fontSize: 12, marginBottom: 8 },
+  statValue: { color: '#EEF5FF', fontSize: 18, fontWeight: 'bold' },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  sectionTitle: { color: '#F0F0FA', fontSize: 20, fontWeight: 'bold', marginBottom: 16 },
-  emptyState: { alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#141525', borderRadius: 16, borderWidth: 1, borderColor: '#1E2040', borderStyle: 'dashed' },
+  sectionTitle: { color: '#EEF5FF', fontSize: 20, fontWeight: 'bold', marginBottom: 16 },
+  emptyState: { alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#051828', borderRadius: 16, borderWidth: 1, borderColor: '#0D3362', borderStyle: 'dashed' },
   emptyIcon: { marginBottom: 16 },
-  emptyTitle: { color: '#F0F0FA', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  emptyText: { color: '#7B7E99', textAlign: 'center' },
+  emptyTitle: { color: '#EEF5FF', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
+  emptyText: { color: '#4A8AAA', textAlign: 'center' },
 });

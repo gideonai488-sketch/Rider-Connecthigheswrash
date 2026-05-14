@@ -13,11 +13,11 @@ export function EarningsCard({ label, amount, currency }: { label: string; amoun
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#141525',
+    backgroundColor: '#051828',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#1E2040',
+    borderColor: '#0D3362',
     overflow: 'hidden',
     flex: 1,
   },
@@ -27,15 +27,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 3,
-    backgroundColor: '#6C6FF5', // fallback
+    backgroundColor: '#00BFFF', // fallback
   },
   label: {
-    color: '#7B7E99',
+    color: '#4A8AAA',
     fontSize: 12,
     marginBottom: 8,
   },
   amount: {
-    color: '#F0F0FA',
+    color: '#EEF5FF',
     fontSize: 20,
     fontWeight: 'bold',
   },

@@ -7,7 +7,7 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.container, { paddingTop: insets.top + 67 }]}>
-      <Feather name="map" size={48} color="#7B7E99" />
+      <Feather name="map" size={48} color="#4A8AAA" />
       <Text style={styles.title}>Map View</Text>
       <Text style={styles.subtitle}>Available on iOS and Android</Text>
     </View>
@@ -17,12 +17,12 @@ export default function MapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0D0E1A',
+    backgroundColor: '#020D1C',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
     paddingBottom: 34,
   },
-  title: { color: '#F0F0FA', fontSize: 20, fontWeight: '600' },
-  subtitle: { color: '#7B7E99', fontSize: 14 },
+  title: { color: '#EEF5FF', fontSize: 20, fontWeight: '600' },
+  subtitle: { color: '#4A8AAA', fontSize: 14 },
 });

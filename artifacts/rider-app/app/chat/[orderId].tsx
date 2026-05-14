@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { StyleSheet, View, TextInput, Pressable, FlatList, Keyboard } from 'react-native';
-import { useLocalSearchParams } from 'react-native-router-flux';
 import { useLocalSearchParams as useExpoParams } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { Message } from '@/types';
@@ -56,13 +55,13 @@ export default function ChatScreen() {
           ref={inputRef}
           style={styles.input}
           placeholder="Type a message..."
-          placeholderTextColor="#7B7E99"
+          placeholderTextColor="#4A8AAA"
           value={input}
           onChangeText={setInput}
           multiline
         />
         <Pressable style={styles.sendBtn} onPress={handleSend} disabled={!input.trim()}>
-          <Feather name="send" size={20} color={input.trim() ? '#FFF' : '#7B7E99'} />
+          <Feather name="send" size={20} color={input.trim() ? '#FFF' : '#4A8AAA'} />
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -70,9 +69,9 @@ export default function ChatScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
+  container: { flex: 1, backgroundColor: '#020D1C' },
   list: { padding: 16 },
-  inputContainer: { flexDirection: 'row', padding: 16, backgroundColor: '#141525', borderTopWidth: 1, borderTopColor: '#1E2040', alignItems: 'flex-end', gap: 12 },
-  input: { flex: 1, backgroundColor: '#1A1C35', borderRadius: 20, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, color: '#F0F0FA', fontSize: 16, maxHeight: 100 },
-  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#6C6FF5', alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  inputContainer: { flexDirection: 'row', padding: 16, backgroundColor: '#051828', borderTopWidth: 1, borderTopColor: '#0D3362', alignItems: 'flex-end', gap: 12 },
+  input: { flex: 1, backgroundColor: '#071E3A', borderRadius: 20, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, color: '#EEF5FF', fontSize: 16, maxHeight: 100 },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#00BFFF', alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
 });

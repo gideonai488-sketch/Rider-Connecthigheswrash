@@ -115,7 +115,7 @@ export default function OnboardingScreen() {
     return (
       <View style={styles.doneContainer}>
         <View style={styles.iconCircle}>
-          <Feather name="check" size={40} color="#22C55E" />
+          <Feather name="check" size={40} color="#00E5A0" />
         </View>
         <Text style={styles.doneTitle}>Documents Submitted!</Text>
         <Text style={styles.doneSubtitle}>Your account is pending admin approval. You can explore the app in the meantime.</Text>
@@ -148,7 +148,7 @@ export default function OnboardingScreen() {
                 <Image source={{ uri: imageUri }} style={styles.previewImage} />
               ) : (
                 <View style={styles.placeholderContainer}>
-                  <Feather name="camera" size={32} color="#7B7E99" />
+                  <Feather name="camera" size={32} color="#4A8AAA" />
                   <Text style={styles.placeholderText}>Tap to take or pick photo</Text>
                 </View>
               )}
@@ -164,10 +164,10 @@ export default function OnboardingScreen() {
             <Text style={styles.subtitle}>Where should we send your payouts?</Text>
 
             <View style={styles.form}>
-              <TextInput style={styles.input} placeholder="Bank Name" placeholderTextColor="#7B7E99" value={bankName} onChangeText={setBankName} />
-              <TextInput style={styles.input} placeholder="Bank Code (Routing)" placeholderTextColor="#7B7E99" value={bankCode} onChangeText={setBankCode} />
-              <TextInput style={styles.input} placeholder="Account Number" placeholderTextColor="#7B7E99" value={accountNumber} onChangeText={setAccountNumber} keyboardType="numeric" />
-              <TextInput style={styles.input} placeholder="Account Holder Name" placeholderTextColor="#7B7E99" value={accountName} onChangeText={setAccountName} />
+              <TextInput style={styles.input} placeholder="Bank Name" placeholderTextColor="#4A8AAA" value={bankName} onChangeText={setBankName} />
+              <TextInput style={styles.input} placeholder="Bank Code (Routing)" placeholderTextColor="#4A8AAA" value={bankCode} onChangeText={setBankCode} />
+              <TextInput style={styles.input} placeholder="Account Number" placeholderTextColor="#4A8AAA" value={accountNumber} onChangeText={setAccountNumber} keyboardType="numeric" />
+              <TextInput style={styles.input} placeholder="Account Holder Name" placeholderTextColor="#4A8AAA" value={accountName} onChangeText={setAccountName} />
             </View>
 
             <View style={{ marginTop: 24 }}>
@@ -181,23 +181,23 @@ export default function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
-  header: { paddingTop: 60, paddingHorizontal: 24, paddingBottom: 16, backgroundColor: '#141525', borderBottomWidth: 1, borderBottomColor: '#1E2040' },
-  stepIndicator: { color: '#6C6FF5', fontSize: 14, fontWeight: 'bold', marginBottom: 8 },
-  progressBar: { height: 4, backgroundColor: '#1E2040', borderRadius: 2 },
-  progressFill: { height: '100%', backgroundColor: '#6C6FF5', borderRadius: 2 },
+  container: { flex: 1, backgroundColor: '#020D1C' },
+  header: { paddingTop: 60, paddingHorizontal: 24, paddingBottom: 16, backgroundColor: '#051828', borderBottomWidth: 1, borderBottomColor: '#0D3362' },
+  stepIndicator: { color: '#00BFFF', fontSize: 14, fontWeight: 'bold', marginBottom: 8 },
+  progressBar: { height: 4, backgroundColor: '#0D3362', borderRadius: 2 },
+  progressFill: { height: '100%', backgroundColor: '#00BFFF', borderRadius: 2 },
   scroll: { flexGrow: 1, padding: 24 },
   content: { flex: 1 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#F0F0FA', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#7B7E99', marginBottom: 32 },
-  imagePicker: { height: 200, backgroundColor: '#1A1C35', borderRadius: 16, borderWidth: 1, borderColor: '#1E2040', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 24, fontWeight: 'bold', color: '#EEF5FF', marginBottom: 8 },
+  subtitle: { fontSize: 16, color: '#4A8AAA', marginBottom: 32 },
+  imagePicker: { height: 200, backgroundColor: '#071E3A', borderRadius: 16, borderWidth: 1, borderColor: '#0D3362', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   previewImage: { width: '100%', height: '100%', resizeMode: 'cover' },
   placeholderContainer: { alignItems: 'center', gap: 12 },
-  placeholderText: { color: '#7B7E99', fontSize: 14 },
+  placeholderText: { color: '#4A8AAA', fontSize: 14 },
   form: { gap: 16 },
-  input: { backgroundColor: '#1A1C35', borderWidth: 1, borderColor: '#1E2040', borderRadius: 12, padding: 16, color: '#F0F0FA', fontSize: 16 },
-  doneContainer: { flex: 1, backgroundColor: '#0D0E1A', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  input: { backgroundColor: '#071E3A', borderWidth: 1, borderColor: '#0D3362', borderRadius: 12, padding: 16, color: '#EEF5FF', fontSize: 16 },
+  doneContainer: { flex: 1, backgroundColor: '#020D1C', alignItems: 'center', justifyContent: 'center', padding: 24 },
   iconCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(34, 197, 94, 0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  doneTitle: { fontSize: 24, fontWeight: 'bold', color: '#F0F0FA', marginBottom: 12 },
-  doneSubtitle: { fontSize: 16, color: '#7B7E99', textAlign: 'center', lineHeight: 24 },
+  doneTitle: { fontSize: 24, fontWeight: 'bold', color: '#EEF5FF', marginBottom: 12 },
+  doneSubtitle: { fontSize: 16, color: '#4A8AAA', textAlign: 'center', lineHeight: 24 },
 });

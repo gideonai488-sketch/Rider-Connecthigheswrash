@@ -25,7 +25,7 @@ export default function InboxScreen() {
     if (user) {
       const sub = supabase.channel('notifs_inbox')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, (payload) => {
-          if (payload.new && payload.new.type === 'order') {
+          if (payload.new && (payload.new as Record<string, unknown>)['type'] === 'order') {
             triggerRingtone();
           }
           fetchNotifs();
@@ -66,10 +66,10 @@ export default function InboxScreen() {
         keyExtractor={item => item.id}
         renderItem={({ item }) => <NotificationItem notification={item} onPress={() => handleRead(item.id, item.read)} />}
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#6C6FF5" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00BFFF" />}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Feather name="bell-off" size={48} color="#1E2040" style={styles.emptyIcon} />
+            <Feather name="bell-off" size={48} color="#0D3362" style={styles.emptyIcon} />
             <Text style={styles.emptyTitle}>All caught up</Text>
             <Text style={styles.emptyText}>You don't have any new notifications.</Text>
           </View>
@@ -80,11 +80,11 @@ export default function InboxScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0D0E1A' },
+  container: { flex: 1, backgroundColor: '#020D1C' },
   header: { padding: 24, paddingBottom: 16 },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#F0F0FA' },
+  title: { fontSize: 28, fontWeight: 'bold', color: '#EEF5FF' },
   emptyState: { alignItems: 'center', justifyContent: 'center', padding: 40, marginTop: 40 },
   emptyIcon: { marginBottom: 16 },
-  emptyTitle: { color: '#F0F0FA', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  emptyText: { color: '#7B7E99', textAlign: 'center' },
+  emptyTitle: { color: '#EEF5FF', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
+  emptyText: { color: '#4A8AAA', textAlign: 'center' },
 });
