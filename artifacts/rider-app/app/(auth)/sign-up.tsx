@@ -104,15 +104,16 @@ export default function SignUpScreen() {
       ]);
     }
 
+    // Trigger SMS OTP to verify the rider's phone number
+    if (fullPhone) {
+      await supabase.auth.updateUser({ phone: fullPhone });
+    }
+
     setLoading(false);
 
-    // If Supabase email confirmation is ON, tell the rider to check their inbox
-    if (data.session === null && data.user && !data.user.confirmed_at) {
-      Alert.alert(
-        'Check Your Email',
-        `We sent a confirmation link to ${email}. Open it to activate your account, then come back to sign in.`,
-        [{ text: 'OK', onPress: () => router.replace('/(auth)/sign-in') }]
-      );
+    // Go to SMS OTP screen if phone was provided, otherwise straight to onboarding
+    if (fullPhone) {
+      router.replace({ pathname: '/(auth)/verify-phone', params: { phone: fullPhone } });
     } else {
       router.replace('/(auth)/onboarding');
     }
