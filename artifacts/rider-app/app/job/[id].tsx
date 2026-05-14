@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRider } from '@/context/RiderContext';
 import { GradientButton } from '@/components/GradientButton';
 import { StatusBadge } from '@/components/StatusBadge';
+import MapboxMap from '@/components/MapboxMap';
 import { Feather } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import * as ImagePicker from 'expo-image-picker';
@@ -127,8 +128,25 @@ export default function JobDetailScreen() {
                       order.status === 'ready_for_rider' ? 'Confirm Pickup (Merchant)' : 
                       order.status === 'picked_up' ? 'Mark Delivered (Upload Proof)' : '';
 
+  const riderLocation = currentLocation
+    ? { lat: currentLocation.coords.latitude, lng: currentLocation.coords.longitude }
+    : null;
+  const pickupLocation = order.pickup_lat && order.pickup_lng
+    ? { lat: order.pickup_lat, lng: order.pickup_lng } : null;
+  const merchantLocation = order.merchant_lat && order.merchant_lng
+    ? { lat: order.merchant_lat, lng: order.merchant_lng } : null;
+
   return (
     <View style={styles.container}>
+      {/* Mini route map */}
+      <View style={styles.miniMap}>
+        <MapboxMap
+          riderLocation={riderLocation}
+          pickupLocation={pickupLocation}
+          merchantLocation={merchantLocation}
+        />
+      </View>
+
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
           <StatusBadge status={order.status} />
@@ -219,6 +237,7 @@ export default function JobDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFFFF' },
+  miniMap: { height: 200, backgroundColor: '#EDF3FF' },
   scroll: { padding: 24, paddingBottom: 40 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
   chatBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#EDF3FF', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, gap: 6 },

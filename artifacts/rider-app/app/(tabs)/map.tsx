@@ -1,11 +1,14 @@
+import { Feather } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, View, Text, Platform } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
-import { useRider } from '@/context/RiderContext';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import MapboxMap from '@/components/MapboxMap';
 import { useAuth } from '@/context/AuthContext';
+import { useRider } from '@/context/RiderContext';
 import { supabase } from '@/lib/supabase';
 import { Order } from '@/types';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function MapScreen() {
   const { currentLocation, isOnline } = useRider();
@@ -20,85 +23,200 @@ export default function MapScreen() {
         .from('hw_orders')
         .select('*')
         .eq('rider_id', user.id)
-        .neq('status', 'delivered')
-        .neq('status', 'cancelled')
+        .not('status', 'in', '("delivered","cancelled")')
+        .order('created_at', { ascending: false })
         .limit(1)
-        .single();
-      setActiveJob(data || null);
+        .maybeSingle();
+      setActiveJob(data ?? null);
     };
-    
+
     fetchJob();
-    const sub = supabase.channel('hw_orders_map')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'hw_orders', filter: `rider_id=eq.${user.id}` }, () => fetchJob())
+    const sub = supabase
+      .channel('hw_orders_map')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'hw_orders',
+        filter: `rider_id=eq.${user.id}`,
+      }, fetchJob)
       .subscribe();
     return () => { supabase.removeChannel(sub); };
   }, [user]);
 
-  const mapRegion = currentLocation ? {
-    latitude: currentLocation.coords.latitude,
-    longitude: currentLocation.coords.longitude,
-    latitudeDelta: 0.0922,
-    longitudeDelta: 0.0421,
-  } : undefined;
+  const riderLocation = currentLocation
+    ? { lat: currentLocation.coords.latitude, lng: currentLocation.coords.longitude }
+    : null;
 
-  const showJobElements = activeJob && activeJob.pickup_lat && activeJob.pickup_lng && activeJob.merchant_lat && activeJob.merchant_lng;
+  const pickupLocation =
+    activeJob?.pickup_lat && activeJob?.pickup_lng
+      ? { lat: activeJob.pickup_lat, lng: activeJob.pickup_lng }
+      : null;
 
-  // Do not crash on Web
-  if (Platform.OS === 'web') {
-    return <View style={styles.container}><Text style={{color: '#fff', textAlign: 'center', marginTop: 100}}>Map not supported on Web</Text></View>;
-  }
+  const merchantLocation =
+    activeJob?.merchant_lat && activeJob?.merchant_lng
+      ? { lat: activeJob.merchant_lat, lng: activeJob.merchant_lng }
+      : null;
+
+  const statusLabel =
+    activeJob?.status === 'assigned'       ? 'Head to customer for pickup' :
+    activeJob?.status === 'ready_for_rider'? 'Head to Kandy shop for pickup' :
+    activeJob?.status === 'picked_up'      ? 'Head to merchant for drop-off' :
+    isOnline ? 'Waiting for a job…' : 'You\'re offline';
 
   return (
     <View style={styles.container}>
-      <MapView
+      <MapboxMap
+        riderLocation={riderLocation}
+        pickupLocation={pickupLocation}
+        merchantLocation={merchantLocation}
         style={StyleSheet.absoluteFill}
-        region={mapRegion}
-        showsUserLocation
-        showsMyLocationButton
-        mapType="standard"
-        userInterfaceStyle="dark"
-      >
-        {showJobElements && (
-          <>
-            <Marker coordinate={{ latitude: activeJob.pickup_lat!, longitude: activeJob.pickup_lng! }} pinColor="green" title="Pickup" />
-            <Marker coordinate={{ latitude: activeJob.merchant_lat!, longitude: activeJob.merchant_lng! }} pinColor="orange" title="Merchant" />
-            {currentLocation && (
-              <Polyline 
-                coordinates={[
-                  { latitude: currentLocation.coords.latitude, longitude: currentLocation.coords.longitude },
-                  { latitude: activeJob.pickup_lat!, longitude: activeJob.pickup_lng! },
-                  { latitude: activeJob.merchant_lat!, longitude: activeJob.merchant_lng! }
-                ]}
-                strokeColor="#005CE6"
-                strokeWidth={4}
-              />
-            )}
-          </>
-        )}
-      </MapView>
+      />
 
-      {!activeJob && (
-        <View style={[styles.overlay, { top: insets.top + 20 }]}>
-          <Text style={styles.overlayText}>{isOnline ? 'Waiting for jobs...' : 'You are offline'}</Text>
+      {/* Status pill */}
+      <View style={[styles.pill, { top: insets.top + 12 }]}>
+        <View style={[styles.pillDot, { backgroundColor: isOnline ? '#00875A' : '#9CA3AF' }]} />
+        <Text style={styles.pillText}>{statusLabel}</Text>
+      </View>
+
+      {/* Legend */}
+      <View style={[styles.legend, { top: insets.top + 60 }]}>
+        <View style={styles.legendRow}>
+          <View style={[styles.legendDot, { backgroundColor: '#005CE6' }]} />
+          <Text style={styles.legendLabel}>You</Text>
         </View>
-      )}
+        <View style={styles.legendRow}>
+          <View style={[styles.legendDot, { backgroundColor: '#00875A' }]} />
+          <Text style={styles.legendLabel}>Customer</Text>
+        </View>
+        <View style={styles.legendRow}>
+          <View style={[styles.legendDot, { backgroundColor: '#F59E0B' }]} />
+          <Text style={styles.legendLabel}>Kandy Shop</Text>
+        </View>
+      </View>
 
+      {/* Active job card */}
       {activeJob && (
-        <View style={[styles.jobCard, { bottom: insets.bottom + 90 }]}>
-          <Text style={styles.jobTitle}>{activeJob.status === 'assigned' ? 'Head to Customer' : 'Head to Merchant'}</Text>
-          <Text style={styles.jobText}>Distance: {activeJob.distance_km} km</Text>
-          <Text style={styles.jobText}>ETA: ~{activeJob.eta_minutes} min</Text>
-        </View>
+        <Pressable
+          style={[styles.jobCard, { bottom: insets.bottom + 90 }]}
+          onPress={() => router.push(`/job/${activeJob.id}`)}
+        >
+          <View style={styles.jobCardHeader}>
+            <Text style={styles.jobCardTitle}>
+              {activeJob.status === 'picked_up' ? 'Delivering order' : 'Active pickup'}
+            </Text>
+            <View style={styles.jobCardChevron}>
+              <Feather name="chevron-right" size={16} color="#005CE6" />
+            </View>
+          </View>
+
+          <View style={styles.jobCardRow}>
+            <View style={styles.jobCardStat}>
+              <Text style={styles.jobCardStatLabel}>Distance</Text>
+              <Text style={styles.jobCardStatValue}>{activeJob.distance_km ?? '–'} km</Text>
+            </View>
+            <View style={styles.jobCardDivider} />
+            <View style={styles.jobCardStat}>
+              <Text style={styles.jobCardStatLabel}>ETA</Text>
+              <Text style={styles.jobCardStatValue}>{activeJob.eta_minutes ?? '–'} min</Text>
+            </View>
+            <View style={styles.jobCardDivider} />
+            <View style={styles.jobCardStat}>
+              <Text style={styles.jobCardStatLabel}>Payout</Text>
+              <Text style={[styles.jobCardStatValue, { color: '#00875A' }]}>
+                {activeJob.currency} {activeJob.rider_payout?.toFixed(2) ?? '–'}
+              </Text>
+            </View>
+          </View>
+
+          {/* Stop sequence */}
+          <View style={styles.stops}>
+            <View style={styles.stopRow}>
+              <View style={[styles.stopDot, { backgroundColor: '#00875A' }]} />
+              <Text style={styles.stopText} numberOfLines={1}>{activeJob.pickup_address ?? 'Customer location'}</Text>
+            </View>
+            <View style={styles.stopLine} />
+            <View style={styles.stopRow}>
+              <View style={[styles.stopDot, { backgroundColor: '#F59E0B' }]} />
+              <Text style={styles.stopText} numberOfLines={1}>{activeJob.merchant_address ?? 'Kandy Shop'}</Text>
+            </View>
+          </View>
+        </Pressable>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
-  overlay: { position: 'absolute', alignSelf: 'center', backgroundColor: '#F4F9FF', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: '#C5D9F5' },
-  overlayText: { color: '#071929', fontWeight: 'bold' },
-  jobCard: { position: 'absolute', left: 24, right: 24, backgroundColor: '#F4F9FF', padding: 20, borderRadius: 16, borderWidth: 1, borderColor: '#C5D9F5' },
-  jobTitle: { color: '#005CE6', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  jobText: { color: '#071929', fontSize: 14, marginBottom: 4 },
+  container: { flex: 1, backgroundColor: '#EDF3FF' },
+
+  pill: {
+    position: 'absolute',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  pillDot: { width: 8, height: 8, borderRadius: 4 },
+  pillText: { color: '#071929', fontWeight: '600', fontSize: 13 },
+
+  legend: {
+    position: 'absolute',
+    right: 12,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    gap: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendLabel: { color: '#071929', fontSize: 12, fontWeight: '500' },
+
+  jobCard: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+    gap: 14,
+  },
+  jobCardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  jobCardTitle: { color: '#071929', fontSize: 16, fontWeight: '700' },
+  jobCardChevron: {
+    width: 28, height: 28, borderRadius: 14,
+    backgroundColor: '#EDF3FF',
+    alignItems: 'center', justifyContent: 'center',
+  },
+
+  jobCardRow: { flexDirection: 'row', alignItems: 'center' },
+  jobCardStat: { flex: 1, alignItems: 'center', gap: 2 },
+  jobCardStatLabel: { color: '#4A6B8A', fontSize: 11 },
+  jobCardStatValue: { color: '#071929', fontSize: 15, fontWeight: '700' },
+  jobCardDivider: { width: 1, height: 32, backgroundColor: '#EDF3FF' },
+
+  stops: { gap: 0 },
+  stopRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stopDot: { width: 10, height: 10, borderRadius: 5, flexShrink: 0 },
+  stopText: { color: '#071929', fontSize: 13, flex: 1 },
+  stopLine: { width: 1, height: 14, backgroundColor: '#C5D9F5', marginLeft: 4, marginVertical: 2 },
 });
