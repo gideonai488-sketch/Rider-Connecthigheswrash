@@ -61,6 +61,7 @@ export default function PayoutsSettingsScreen() {
   const [selectedBank, setSelectedBank] = useState<PaystackBank | null>(null);
   const [accountNumber, setAccountNumber] = useState('');
   const [verifiedName, setVerifiedName] = useState('');
+  const [verifiedRecipientCode, setVerifiedRecipientCode] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -108,6 +109,7 @@ export default function PayoutsSettingsScreen() {
     setSelectedBank(null);
     setAccountNumber('');
     setVerifiedName('');
+    setVerifiedRecipientCode(null);
     setBankSearch('');
   };
 
@@ -145,19 +147,19 @@ export default function PayoutsSettingsScreen() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session?.access_token}`,
         },
-        body: JSON.stringify({ account_number: accountNumber, bank_code: selectedBank.code }),
+        body: JSON.stringify({
+          account_number: accountNumber,
+          bank_code: selectedBank.code,
+          country: selectedCountry,
+        }),
       });
       const json = await res.json();
       if (json.account_name) {
         setVerifiedName(json.account_name);
+        setVerifiedRecipientCode(json.recipient_code ?? null);
         setAddStep('confirm');
       } else {
-        // Show the full response so we can diagnose the exact Paystack error
-        const detail = json.error ?? 'Unknown error';
-        Alert.alert(
-          'Verification Failed',
-          `${detail}\n\nBank: ${selectedBank.code}\nAccount: ${accountNumber}\n\nFull response: ${JSON.stringify(json)}`
-        );
+        Alert.alert('Verification Failed', json.error ?? 'Account not found. Check the number and bank.');
       }
     } catch (e: any) {
       Alert.alert('Error', e.message);
@@ -183,6 +185,8 @@ export default function PayoutsSettingsScreen() {
           bank_name: selectedBank.name,
           account_name: verifiedName,
           set_default: payoutAccounts.length === 0,
+          country: selectedCountry,
+          recipient_code: verifiedRecipientCode ?? undefined,
         }),
       });
       const json = await res.json();

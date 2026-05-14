@@ -5,6 +5,12 @@ const corsHeaders = {
 
 const PAYSTACK_BASE = 'https://api.paystack.co'
 
+// Paystack recipient type + currency per country
+const COUNTRY_CONFIG: Record<string, { type: string; currency: string }> = {
+  NG: { type: 'nuban',  currency: 'NGN' },
+  GH: { type: 'ghipss', currency: 'GHS' },
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -24,39 +30,9 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const url = new URL(req.url)
-    const action = url.searchParams.get('action')
-
-    // ── List banks ──────────────────────────────────────────────────────────
-    if (req.method === 'GET' && action === 'list_banks') {
-      const country = url.searchParams.get('country') ?? 'nigeria'
-      const res = await fetch(
-        `${PAYSTACK_BASE}/bank?country=${country}&perPage=100&use_cursor=false`,
-        { headers: paystackHeaders }
-      )
-      const data = await res.json()
-      if (!data.status) {
-        return new Response(
-          JSON.stringify({ error: data.message ?? 'Failed to fetch banks' }),
-          { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
-      const banks = (data.data as any[]).map((b) => ({
-        id: b.id,
-        name: b.name,
-        code: b.code,
-        slug: b.slug,
-      }))
-      return new Response(
-        JSON.stringify({ banks }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    // ── Resolve account number ───────────────────────────────────────────────
     if (req.method === 'POST') {
       const body = await req.json()
-      const { account_number, bank_code } = body
+      const { account_number, bank_code, account_name, country = 'NG' } = body
 
       if (!account_number || !bank_code) {
         return new Response(
@@ -65,26 +41,62 @@ Deno.serve(async (req) => {
         )
       }
 
-      const resolveUrl = `${PAYSTACK_BASE}/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`
-      const res = await fetch(resolveUrl, { headers: paystackHeaders })
-      const data = await res.json()
+      const cfg = COUNTRY_CONFIG[country] ?? COUNTRY_CONFIG.NG
 
-      if (!data.status) {
-        // Return the full Paystack response so clients can show the real error
+      // For Nigeria: use /bank/resolve (fast, no side effects)
+      if (cfg.type === 'nuban') {
+        const res = await fetch(
+          `${PAYSTACK_BASE}/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`,
+          { headers: paystackHeaders }
+        )
+        const data = await res.json()
+        if (!data.status) {
+          return new Response(
+            JSON.stringify({ error: data.message ?? 'Account not found' }),
+            { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
         return new Response(
           JSON.stringify({
-            error: data.message ?? 'Could not verify account',
-            paystack_status: res.status,
-            paystack_raw: data,
+            account_name: data.data.account_name,
+            account_number: data.data.account_number,
           }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      // For Ghana (ghipss) and other non-NUBAN countries:
+      // Create a transfer recipient — this validates the account AND returns the account name.
+      // The recipient_code is returned to the client so link-bank-account can reuse it.
+      const name = account_name?.trim() || 'Account Holder'
+      const recipientRes = await fetch(`${PAYSTACK_BASE}/transferrecipient`, {
+        method: 'POST',
+        headers: paystackHeaders,
+        body: JSON.stringify({
+          type: cfg.type,
+          name,
+          account_number,
+          bank_code,
+          currency: cfg.currency,
+        }),
+      })
+      const recipientData = await recipientRes.json()
+
+      if (!recipientData.status) {
+        return new Response(
+          JSON.stringify({ error: recipientData.message ?? 'Could not verify account' }),
           { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         )
       }
 
+      const details = recipientData.data?.details ?? {}
+      const resolvedName = details.account_name || recipientData.data?.name || name
+
       return new Response(
         JSON.stringify({
-          account_name: data.data.account_name,
-          account_number: data.data.account_number,
+          account_name: resolvedName,
+          account_number: details.account_number || account_number,
+          recipient_code: recipientData.data?.recipient_code,
         }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )

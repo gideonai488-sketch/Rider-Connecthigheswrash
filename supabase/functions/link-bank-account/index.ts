@@ -7,6 +7,12 @@ const corsHeaders = {
 
 const PAYSTACK_BASE = 'https://api.paystack.co'
 
+// Paystack recipient type + currency per country ISO-2 code
+const COUNTRY_CONFIG: Record<string, { type: string; currency: string }> = {
+  NG: { type: 'nuban',  currency: 'NGN' },
+  GH: { type: 'ghipss', currency: 'GHS' },
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -29,7 +35,6 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Identify the calling rider from their JWT
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_ANON_KEY')!,
@@ -43,7 +48,15 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { account_number, bank_code, bank_name, account_name, set_default } = await req.json()
+    const {
+      account_number,
+      bank_code,
+      bank_name,
+      account_name,
+      set_default,
+      country = 'NG',
+      recipient_code: existingRecipientCode,
+    } = await req.json()
 
     if (!account_number || !bank_code || !bank_name || !account_name) {
       return new Response(
@@ -52,32 +65,36 @@ Deno.serve(async (req) => {
       )
     }
 
-    // 1. Create a Paystack transfer recipient
-    const recipientRes = await fetch(`${PAYSTACK_BASE}/transferrecipient`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${secret}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        type: 'nuban',
-        name: account_name,
-        account_number,
-        bank_code,
-        currency: 'NGN',
-      }),
-    })
-    const recipientData = await recipientRes.json()
-    if (!recipientData.status) {
-      return new Response(
-        JSON.stringify({ error: recipientData.message ?? 'Failed to create transfer recipient' }),
-        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+    const cfg = COUNTRY_CONFIG[country] ?? COUNTRY_CONFIG.NG
+
+    // Re-use recipient_code from verify step if provided (avoids duplicate Paystack call)
+    let recipient_code: string = existingRecipientCode ?? ''
+
+    if (!recipient_code) {
+      const recipientRes = await fetch(`${PAYSTACK_BASE}/transferrecipient`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          type: cfg.type,
+          name: account_name,
+          account_number,
+          bank_code,
+          currency: cfg.currency,
+        }),
+      })
+      const recipientData = await recipientRes.json()
+      if (!recipientData.status) {
+        return new Response(
+          JSON.stringify({ error: recipientData.message ?? 'Failed to create transfer recipient' }),
+          { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+      recipient_code = recipientData.data.recipient_code
     }
 
-    const recipient_code: string = recipientData.data.recipient_code
-
-    // 2. Check if this rider already has accounts (first one becomes default)
     const { data: existingAccounts } = await supabase
       .from('rider_payout_accounts')
       .select('id')
@@ -86,7 +103,6 @@ Deno.serve(async (req) => {
     const isFirst = !existingAccounts || existingAccounts.length === 0
     const makeDefault = set_default === true || isFirst
 
-    // 3. If making default, un-default others
     if (makeDefault) {
       await supabase
         .from('rider_payout_accounts')
@@ -94,7 +110,6 @@ Deno.serve(async (req) => {
         .eq('rider_id', user.id)
     }
 
-    // 4. Save to DB
     const { data: account, error: insertError } = await supabase
       .from('rider_payout_accounts')
       .insert({
@@ -116,7 +131,6 @@ Deno.serve(async (req) => {
       )
     }
 
-    // 5. Update riders table shortcut fields
     if (makeDefault) {
       await supabase.from('riders').update({
         bank_name,
