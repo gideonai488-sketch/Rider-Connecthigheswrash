@@ -28,5 +28,21 @@ EXPO_PUBLIC_EDGE_FUNCTIONS_BASE_URL = "https://jxilnjudduetykuxiehp.functions.su
 EXPO_PUBLIC_PAYSTACK_PUBLIC_KEY = "pk_live_671fccd651daf066804466572cfd0b7c47df2471"
 
 [[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
+localPort = 8081
+externalPort = 8081
+
+[[ports]]
+localPort = 8082
+externalPort = 3000
+
+[[ports]]
 localPort = 18530
 externalPort = 80
+
+[[ports]]
+localPort = 18531
+externalPort = 3001

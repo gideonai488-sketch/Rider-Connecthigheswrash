@@ -23,7 +23,7 @@ export function OnlineToggle({ isOnline, onToggle }: Props) {
     <Pressable onPress={handlePress} style={styles.container}>
       {isOnline ? (
         <LinearGradient
-          colors={['#00E5A0', '#00C887']}
+          colors={['#00875A', '#007A50']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.pill}
@@ -56,9 +56,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#071E3A',
+    backgroundColor: '#EDF3FF',
     borderWidth: 1,
-    borderColor: '#0D3362',
+    borderColor: '#C5D9F5',
   },
   textOn: {
     color: '#FFFFFF',
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   textOff: {
-    color: '#4A8AAA',
+    color: '#4A6B8A',
     fontWeight: 'bold',
     fontSize: 14,
     letterSpacing: 1,

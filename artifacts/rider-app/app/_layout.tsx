@@ -58,13 +58,13 @@ function RootLayoutNav() {
       <Stack.Screen name="welcome" />
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="job/[id]" options={{ headerShown: true, headerTitle: 'Job Details', headerStyle: { backgroundColor: '#020D1C' }, headerTintColor: '#EEF5FF' }} />
-      <Stack.Screen name="chat/[orderId]" options={{ headerShown: true, headerTitle: 'Chat', headerStyle: { backgroundColor: '#020D1C' }, headerTintColor: '#EEF5FF' }} />
-      <Stack.Screen name="settings/notifications" options={{ headerShown: true, headerTitle: 'Notifications', headerStyle: { backgroundColor: '#020D1C' }, headerTintColor: '#EEF5FF' }} />
-      <Stack.Screen name="settings/payouts" options={{ headerShown: true, headerTitle: 'Payout Accounts', headerStyle: { backgroundColor: '#020D1C' }, headerTintColor: '#EEF5FF' }} />
-      <Stack.Screen name="settings/account" options={{ headerShown: true, headerTitle: 'Account', headerStyle: { backgroundColor: '#020D1C' }, headerTintColor: '#EEF5FF' }} />
-      <Stack.Screen name="settings/vehicle" options={{ headerShown: true, headerTitle: 'Vehicle Info', headerStyle: { backgroundColor: '#020D1C' }, headerTintColor: '#00BFFF' }} />
-      <Stack.Screen name="settings/kyc" options={{ headerShown: true, headerTitle: 'KYC Documents', headerStyle: { backgroundColor: '#020D1C' }, headerTintColor: '#00BFFF' }} />
+      <Stack.Screen name="job/[id]" options={{ headerShown: true, headerTitle: 'Job Details', headerStyle: { backgroundColor: '#FFFFFF' }, headerTintColor: '#071929' }} />
+      <Stack.Screen name="chat/[orderId]" options={{ headerShown: true, headerTitle: 'Chat', headerStyle: { backgroundColor: '#FFFFFF' }, headerTintColor: '#071929' }} />
+      <Stack.Screen name="settings/notifications" options={{ headerShown: true, headerTitle: 'Notifications', headerStyle: { backgroundColor: '#FFFFFF' }, headerTintColor: '#071929' }} />
+      <Stack.Screen name="settings/payouts" options={{ headerShown: true, headerTitle: 'Payout Accounts', headerStyle: { backgroundColor: '#FFFFFF' }, headerTintColor: '#071929' }} />
+      <Stack.Screen name="settings/account" options={{ headerShown: true, headerTitle: 'Account', headerStyle: { backgroundColor: '#FFFFFF' }, headerTintColor: '#071929' }} />
+      <Stack.Screen name="settings/vehicle" options={{ headerShown: true, headerTitle: 'Vehicle Info', headerStyle: { backgroundColor: '#FFFFFF' }, headerTintColor: '#005CE6' }} />
+      <Stack.Screen name="settings/kyc" options={{ headerShown: true, headerTitle: 'KYC Documents', headerStyle: { backgroundColor: '#FFFFFF' }, headerTintColor: '#005CE6' }} />
     </Stack>
   );
 }

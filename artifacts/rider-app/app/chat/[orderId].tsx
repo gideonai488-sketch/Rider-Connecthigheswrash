@@ -55,13 +55,13 @@ export default function ChatScreen() {
           ref={inputRef}
           style={styles.input}
           placeholder="Type a message..."
-          placeholderTextColor="#4A8AAA"
+          placeholderTextColor="#4A6B8A"
           value={input}
           onChangeText={setInput}
           multiline
         />
         <Pressable style={styles.sendBtn} onPress={handleSend} disabled={!input.trim()}>
-          <Feather name="send" size={20} color={input.trim() ? '#FFF' : '#4A8AAA'} />
+          <Feather name="send" size={20} color={input.trim() ? '#FFF' : '#4A6B8A'} />
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -69,9 +69,9 @@ export default function ChatScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#020D1C' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   list: { padding: 16 },
-  inputContainer: { flexDirection: 'row', padding: 16, backgroundColor: '#051828', borderTopWidth: 1, borderTopColor: '#0D3362', alignItems: 'flex-end', gap: 12 },
-  input: { flex: 1, backgroundColor: '#071E3A', borderRadius: 20, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, color: '#EEF5FF', fontSize: 16, maxHeight: 100 },
-  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#00BFFF', alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  inputContainer: { flexDirection: 'row', padding: 16, backgroundColor: '#F4F9FF', borderTopWidth: 1, borderTopColor: '#C5D9F5', alignItems: 'flex-end', gap: 12 },
+  input: { flex: 1, backgroundColor: '#EDF3FF', borderRadius: 20, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, color: '#071929', fontSize: 16, maxHeight: 100 },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#005CE6', alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
 });

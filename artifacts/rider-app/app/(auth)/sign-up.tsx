@@ -92,7 +92,7 @@ export default function SignUpScreen() {
             <TextInput
               style={styles.input}
               placeholder="e.g. John Doe"
-              placeholderTextColor="#4A8AAA"
+              placeholderTextColor="#4A6B8A"
               value={fullName}
               onChangeText={setFullName}
             />
@@ -104,7 +104,7 @@ export default function SignUpScreen() {
             <TextInput
               style={styles.input}
               placeholder="you@example.com"
-              placeholderTextColor="#4A8AAA"
+              placeholderTextColor="#4A6B8A"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
@@ -118,7 +118,7 @@ export default function SignUpScreen() {
             <TextInput
               style={styles.input}
               placeholder="Min. 8 characters"
-              placeholderTextColor="#4A8AAA"
+              placeholderTextColor="#4A6B8A"
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -141,7 +141,7 @@ export default function SignUpScreen() {
               ) : (
                 <Text style={styles.pickerPlaceholder}>Select your country</Text>
               )}
-              <Feather name="chevron-down" size={18} color="#4A8AAA" />
+              <Feather name="chevron-down" size={18} color="#4A6B8A" />
             </Pressable>
           </View>
 
@@ -157,7 +157,7 @@ export default function SignUpScreen() {
               <TextInput
                 style={[styles.input, { flex: 1 }]}
                 placeholder="Phone number"
-                placeholderTextColor="#4A8AAA"
+                placeholderTextColor="#4A6B8A"
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
@@ -171,7 +171,7 @@ export default function SignUpScreen() {
             <TextInput
               style={styles.input}
               placeholder="e.g. Lagos"
-              placeholderTextColor="#4A8AAA"
+              placeholderTextColor="#4A6B8A"
               value={city}
               onChangeText={setCity}
             />
@@ -183,7 +183,7 @@ export default function SignUpScreen() {
             <TextInput
               style={styles.input}
               placeholder="e.g. Victoria Island"
-              placeholderTextColor="#4A8AAA"
+              placeholderTextColor="#4A6B8A"
               value={area}
               onChangeText={setArea}
             />
@@ -197,7 +197,7 @@ export default function SignUpScreen() {
               onPress={() => { Haptics.selectionAsync(); setShowCurrencyModal(true); }}
             >
               <Text style={styles.pickerText}>{currency}</Text>
-              <Feather name="chevron-down" size={18} color="#4A8AAA" />
+              <Feather name="chevron-down" size={18} color="#4A6B8A" />
             </Pressable>
           </View>
 
@@ -218,15 +218,15 @@ export default function SignUpScreen() {
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Select Country</Text>
             <Pressable onPress={() => setShowCountryModal(false)}>
-              <Feather name="x" size={24} color="#EEF5FF" />
+              <Feather name="x" size={24} color="#071929" />
             </Pressable>
           </View>
           <View style={styles.searchRow}>
-            <Feather name="search" size={16} color="#4A8AAA" style={{ marginRight: 8 }} />
+            <Feather name="search" size={16} color="#4A6B8A" style={{ marginRight: 8 }} />
             <TextInput
               style={styles.searchInput}
               placeholder="Search country or dial code..."
-              placeholderTextColor="#4A8AAA"
+              placeholderTextColor="#4A6B8A"
               value={countrySearch}
               onChangeText={setCountrySearch}
               autoFocus
@@ -253,7 +253,7 @@ export default function SignUpScreen() {
                 <Text style={styles.countryName}>{item.name}</Text>
                 <Text style={styles.countryDial}>{item.dial}</Text>
                 {selectedCountry?.code === item.code && (
-                  <Feather name="check" size={16} color="#00BFFF" />
+                  <Feather name="check" size={16} color="#005CE6" />
                 )}
               </Pressable>
             )}
@@ -278,8 +278,8 @@ export default function SignUpScreen() {
                     setShowCurrencyModal(false);
                   }}
                 >
-                  <Text style={[styles.currText, curr === currency && { color: '#00BFFF' }]}>{curr}</Text>
-                  {curr === currency && <Feather name="check" size={16} color="#00BFFF" />}
+                  <Text style={[styles.currText, curr === currency && { color: '#005CE6' }]}>{curr}</Text>
+                  {curr === currency && <Feather name="check" size={16} color="#005CE6" />}
                 </Pressable>
               ))}
             </ScrollView>
@@ -294,92 +294,92 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#020D1C' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { padding: 20 },
   form: { gap: 4 },
 
   fieldGroup: { marginBottom: 16 },
-  label: { color: '#78B4D0', fontSize: 13, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
+  label: { color: '#2A5A8A', fontSize: 13, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
   input: {
-    backgroundColor: '#051828',
+    backgroundColor: '#F4F9FF',
     borderWidth: 1,
-    borderColor: '#0D3362',
+    borderColor: '#C5D9F5',
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    color: '#EEF5FF',
+    color: '#071929',
     fontSize: 16,
   },
   picker: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#051828',
+    backgroundColor: '#F4F9FF',
     borderWidth: 1,
-    borderColor: '#0D3362',
+    borderColor: '#C5D9F5',
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   pickerSelected: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   pickerFlag: { fontSize: 22 },
-  pickerText: { color: '#EEF5FF', fontSize: 16, flex: 1 },
-  pickerDial: { color: '#4A8AAA', fontSize: 14, marginRight: 8 },
-  pickerPlaceholder: { color: '#4A8AAA', fontSize: 16, flex: 1 },
+  pickerText: { color: '#071929', fontSize: 16, flex: 1 },
+  pickerDial: { color: '#4A6B8A', fontSize: 14, marginRight: 8 },
+  pickerPlaceholder: { color: '#4A6B8A', fontSize: 16, flex: 1 },
 
   phoneRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   dialBadge: {
-    backgroundColor: '#0D3362',
+    backgroundColor: '#C5D9F5',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: '#0D3362',
+    borderColor: '#C5D9F5',
   },
-  dialText: { color: '#EEF5FF', fontSize: 16, fontWeight: '600' },
+  dialText: { color: '#071929', fontSize: 16, fontWeight: '600' },
 
   signinRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
-  signinText: { color: '#4A8AAA', fontSize: 14 },
-  signinLink: { color: '#00BFFF', fontSize: 14, fontWeight: 'bold' },
+  signinText: { color: '#4A6B8A', fontSize: 14 },
+  signinLink: { color: '#005CE6', fontSize: 14, fontWeight: 'bold' },
 
   /* Country modal (full sheet) */
-  modal: { flex: 1, backgroundColor: '#020D1C', paddingTop: 16 },
+  modal: { flex: 1, backgroundColor: '#FFFFFF', paddingTop: 16 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, marginBottom: 16 },
-  modalTitle: { color: '#EEF5FF', fontSize: 20, fontWeight: '700' },
+  modalTitle: { color: '#071929', fontSize: 20, fontWeight: '700' },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#051828',
+    backgroundColor: '#F4F9FF',
     borderRadius: 12,
     marginHorizontal: 20,
     marginBottom: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: '#0D3362',
+    borderColor: '#C5D9F5',
   },
-  searchInput: { flex: 1, color: '#EEF5FF', fontSize: 15 },
+  searchInput: { flex: 1, color: '#071929', fontSize: 15 },
   countryItem: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#071E3A',
+    borderBottomColor: '#EDF3FF',
     gap: 12,
   },
-  countryItemSelected: { backgroundColor: 'rgba(0,191,255,0.1)' },
+  countryItemSelected: { backgroundColor: 'rgba(0,92,230,0.1)' },
   countryFlag: { fontSize: 24, width: 32, textAlign: 'center' },
-  countryName: { flex: 1, color: '#EEF5FF', fontSize: 15 },
-  countryDial: { color: '#4A8AAA', fontSize: 14, minWidth: 50, textAlign: 'right' },
+  countryName: { flex: 1, color: '#071929', fontSize: 15 },
+  countryDial: { color: '#4A6B8A', fontSize: 14, minWidth: 50, textAlign: 'right' },
 
   /* Currency modal (bottom sheet) */
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#051828', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, maxHeight: '65%' },
-  sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#0A2A50', alignSelf: 'center', marginBottom: 20 },
-  currItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: '#0D3362' },
+  sheet: { backgroundColor: '#F4F9FF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, maxHeight: '65%' },
+  sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#C8DCF0', alignSelf: 'center', marginBottom: 20 },
+  currItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: '#C5D9F5' },
   currItemSelected: { },
-  currText: { color: '#EEF5FF', fontSize: 16 },
+  currText: { color: '#071929', fontSize: 16 },
   sheetClose: { marginTop: 16, alignItems: 'center', paddingVertical: 14 },
-  sheetCloseText: { color: '#4A8AAA', fontSize: 16 },
+  sheetCloseText: { color: '#4A6B8A', fontSize: 16 },
 });

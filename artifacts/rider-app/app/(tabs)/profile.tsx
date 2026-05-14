@@ -11,10 +11,10 @@ import { supabase } from '@/lib/supabase';
 type StatusKind = 'approved' | 'pending' | 'rejected' | 'missing';
 
 const STATUS_COLOR: Record<StatusKind, string> = {
-  approved: '#00E5A0',
+  approved: '#00875A',
   pending: '#F59E0B',
   rejected: '#EF4444',
-  missing: '#4A8AAA',
+  missing: '#4A6B8A',
 };
 
 function StatusPill({ status }: { status: StatusKind }) {
@@ -38,10 +38,10 @@ function SettingRow({ icon, label, onPress, danger }: { icon: string; label: str
       onPress={() => { Haptics.selectionAsync(); onPress(); }}
     >
       <View style={styles.settingLeft}>
-        <Feather name={icon as any} size={20} color={danger ? '#EF4444' : '#4A8AAA'} />
+        <Feather name={icon as any} size={20} color={danger ? '#EF4444' : '#4A6B8A'} />
         <Text style={[styles.settingText, danger && { color: '#EF4444' }]}>{label}</Text>
       </View>
-      <Feather name="chevron-right" size={20} color={danger ? '#EF4444' : '#163C60'} />
+      <Feather name="chevron-right" size={20} color={danger ? '#EF4444' : '#8BADC8'} />
     </Pressable>
   );
 }
@@ -184,7 +184,7 @@ export default function ProfileScreen() {
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>No accounts linked</Text>
             <Pressable onPress={() => router.push('/settings/payouts')}>
-              <Text style={{ color: '#00BFFF', fontSize: 14, fontWeight: '600' }}>Add</Text>
+              <Text style={{ color: '#005CE6', fontSize: 14, fontWeight: '600' }}>Add</Text>
             </Pressable>
           </View>
         ) : (
@@ -239,34 +239,34 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#020D1C' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
 
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, marginBottom: 28 },
   avatarWrap: { position: 'relative', marginRight: 16 },
-  avatar: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#00BFFF', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#005CE6', alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#FFF', fontSize: 26, fontWeight: '700' },
-  onlineDot: { position: 'absolute', bottom: 2, right: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#00E5A0', borderWidth: 2, borderColor: '#020D1C' },
+  onlineDot: { position: 'absolute', bottom: 2, right: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#00875A', borderWidth: 2, borderColor: '#FFFFFF' },
   headerInfo: { flex: 1 },
-  name: { color: '#EEF5FF', fontSize: 20, fontWeight: '700', marginBottom: 2 },
-  email: { color: '#4A8AAA', fontSize: 13, marginBottom: 8 },
+  name: { color: '#071929', fontSize: 20, fontWeight: '700', marginBottom: 2 },
+  email: { color: '#4A6B8A', fontSize: 13, marginBottom: 8 },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   ratingText: { color: '#F59E0B', fontSize: 14, fontWeight: '700' },
-  ratingLabel: { color: '#4A8AAA', fontSize: 13 },
+  ratingLabel: { color: '#4A6B8A', fontSize: 13 },
 
-  sectionTitle: { color: '#4A8AAA', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10, marginTop: 4, paddingHorizontal: 24 },
-  card: { backgroundColor: '#051828', borderRadius: 16, borderWidth: 1, borderColor: '#0D3362', marginHorizontal: 16, marginBottom: 20 },
-  divider: { height: 1, backgroundColor: '#071E3A', marginHorizontal: 16 },
+  sectionTitle: { color: '#4A6B8A', fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10, marginTop: 4, paddingHorizontal: 24 },
+  card: { backgroundColor: '#F4F9FF', borderRadius: 16, borderWidth: 1, borderColor: '#C5D9F5', marginHorizontal: 16, marginBottom: 20 },
+  divider: { height: 1, backgroundColor: '#EDF3FF', marginHorizontal: 16 },
 
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
-  infoLabel: { color: '#4A8AAA', fontSize: 14 },
-  infoValue: { color: '#EEF5FF', fontSize: 14, fontWeight: '500' },
+  infoLabel: { color: '#4A6B8A', fontSize: 14 },
+  infoValue: { color: '#071929', fontSize: 14, fontWeight: '500' },
 
-  defaultBadge: { backgroundColor: 'rgba(0,191,255,0.2)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  defaultText: { color: '#00BFFF', fontSize: 11, fontWeight: '700' },
+  defaultBadge: { backgroundColor: 'rgba(0,92,230,0.2)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  defaultText: { color: '#005CE6', fontSize: 11, fontWeight: '700' },
 
   settingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 16 },
   settingLeft: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  settingText: { color: '#EEF5FF', fontSize: 15 },
+  settingText: { color: '#071929', fontSize: 15 },
 
   signOutBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
@@ -282,5 +282,5 @@ const styles = StyleSheet.create({
   },
   deleteText: { color: 'rgba(239,68,68,0.7)', fontSize: 15, fontWeight: '600' },
 
-  versionText: { textAlign: 'center', color: '#163C60', fontSize: 12, marginBottom: 8 },
+  versionText: { textAlign: 'center', color: '#8BADC8', fontSize: 12, marginBottom: 8 },
 });

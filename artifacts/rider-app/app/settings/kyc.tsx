@@ -25,10 +25,10 @@ const DOCS: { kind: KycKind; label: string; desc: string; icon: string }[] = [
 ];
 
 const STATUS_STYLE: Record<string, { color: string; bg: string; icon: string }> = {
-  approved: { color: '#00E5A0', bg: 'rgba(0,229,160,0.12)', icon: 'check-circle' },
+  approved: { color: '#00875A', bg: 'rgba(0,229,160,0.12)', icon: 'check-circle' },
   pending:  { color: '#F59E0B', bg: 'rgba(245,158,11,0.12)', icon: 'clock' },
   rejected: { color: '#EF4444', bg: 'rgba(239,68,68,0.12)', icon: 'x-circle' },
-  missing:  { color: '#4A8AAA', bg: 'rgba(74,138,170,0.08)', icon: 'upload' },
+  missing:  { color: '#4A6B8A', bg: 'rgba(74,138,170,0.08)', icon: 'upload' },
 };
 
 export default function KycScreen() {
@@ -91,7 +91,7 @@ export default function KycScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Info Banner */}
       <View style={styles.infoBanner}>
-        <Feather name="info" size={16} color="#00BFFF" />
+        <Feather name="info" size={16} color="#005CE6" />
         <Text style={styles.infoText}>
           Documents are reviewed by our team within 24–48 hours. You need all 4 approved to go online.
         </Text>
@@ -109,7 +109,7 @@ export default function KycScreen() {
             {/* Header row */}
             <View style={styles.docHeader}>
               <View style={styles.docIconWrap}>
-                <Feather name={doc.icon as any} size={22} color="#00BFFF" />
+                <Feather name={doc.icon as any} size={22} color="#005CE6" />
               </View>
               <View style={styles.docInfo}>
                 <Text style={styles.docLabel}>{doc.label}</Text>
@@ -152,17 +152,17 @@ export default function KycScreen() {
               disabled={isUploading || rawStatus === 'approved'}
             >
               {isUploading ? (
-                <ActivityIndicator color="#00BFFF" size="small" />
+                <ActivityIndicator color="#005CE6" size="small" />
               ) : (
                 <>
                   <Feather
                     name={rawStatus === 'approved' ? 'check' : 'upload'}
                     size={15}
-                    color={rawStatus === 'approved' ? '#00E5A0' : '#00BFFF'}
+                    color={rawStatus === 'approved' ? '#00875A' : '#005CE6'}
                   />
                   <Text style={[
                     styles.uploadBtnText,
-                    rawStatus === 'approved' && { color: '#00E5A0' },
+                    rawStatus === 'approved' && { color: '#00875A' },
                   ]}>
                     {rawStatus === 'approved'
                       ? 'Approved'
@@ -181,27 +181,27 @@ export default function KycScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#020D1C' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   content: { padding: 16, paddingBottom: 60 },
 
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: 'rgba(0,191,255,0.07)',
+    backgroundColor: 'rgba(0,92,230,0.07)',
     borderRadius: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(0,191,255,0.2)',
+    borderColor: 'rgba(0,92,230,0.2)',
     marginBottom: 20,
   },
-  infoText: { flex: 1, color: '#A0C8E0', fontSize: 13, lineHeight: 19 },
+  infoText: { flex: 1, color: '#3A7FBD', fontSize: 13, lineHeight: 19 },
 
   docCard: {
-    backgroundColor: '#051828',
+    backgroundColor: '#F4F9FF',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#0D3362',
+    borderColor: '#C5D9F5',
     padding: 16,
     marginBottom: 16,
     gap: 14,
@@ -212,14 +212,14 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: 'rgba(0,191,255,0.1)',
+    backgroundColor: 'rgba(0,92,230,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   docInfo: { flex: 1 },
-  docLabel: { color: '#EEF5FF', fontSize: 15, fontWeight: '700', marginBottom: 2 },
-  docDesc: { color: '#4A8AAA', fontSize: 12 },
+  docLabel: { color: '#071929', fontSize: 15, fontWeight: '700', marginBottom: 2 },
+  docDesc: { color: '#4A6B8A', fontSize: 12 },
 
   statusBadge: {
     flexDirection: 'row',
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 130,
     borderRadius: 10,
-    backgroundColor: '#071E3A',
+    backgroundColor: '#EDF3FF',
   },
 
   rejectedNote: {
@@ -256,12 +256,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#00BFFF',
-    backgroundColor: 'rgba(0,191,255,0.06)',
+    borderColor: '#005CE6',
+    backgroundColor: 'rgba(0,92,230,0.06)',
   },
   uploadBtnDisabled: {
-    borderColor: '#00E5A0',
+    borderColor: '#00875A',
     backgroundColor: 'rgba(0,229,160,0.06)',
   },
-  uploadBtnText: { color: '#00BFFF', fontSize: 14, fontWeight: '700' },
+  uploadBtnText: { color: '#005CE6', fontSize: 14, fontWeight: '700' },
 });

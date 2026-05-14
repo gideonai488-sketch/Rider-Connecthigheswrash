@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   senderLabel: {
-    color: '#4A8AAA',
+    color: '#4A6B8A',
     fontSize: 10,
     marginBottom: 2,
     marginLeft: 4,
@@ -37,24 +37,24 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   leftBubble: {
-    backgroundColor: '#071E3A',
+    backgroundColor: '#EDF3FF',
     borderTopLeftRadius: 4,
   },
   rightBubble: {
-    backgroundColor: '#00BFFF',
+    backgroundColor: '#005CE6',
     borderTopRightRadius: 4,
   },
   text: {
     fontSize: 15,
   },
   leftText: {
-    color: '#EEF5FF',
+    color: '#071929',
   },
   rightText: {
     color: '#FFFFFF',
   },
   time: {
-    color: '#4A8AAA',
+    color: '#4A6B8A',
     fontSize: 10,
     marginTop: 4,
     alignSelf: 'flex-end',

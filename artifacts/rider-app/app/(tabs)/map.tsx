@@ -69,7 +69,7 @@ export default function MapScreen() {
                   { latitude: activeJob.pickup_lat!, longitude: activeJob.pickup_lng! },
                   { latitude: activeJob.merchant_lat!, longitude: activeJob.merchant_lng! }
                 ]}
-                strokeColor="#00BFFF"
+                strokeColor="#005CE6"
                 strokeWidth={4}
               />
             )}
@@ -95,10 +95,10 @@ export default function MapScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#020D1C' },
-  overlay: { position: 'absolute', alignSelf: 'center', backgroundColor: '#051828', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: '#0D3362' },
-  overlayText: { color: '#EEF5FF', fontWeight: 'bold' },
-  jobCard: { position: 'absolute', left: 24, right: 24, backgroundColor: '#051828', padding: 20, borderRadius: 16, borderWidth: 1, borderColor: '#0D3362' },
-  jobTitle: { color: '#00BFFF', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  jobText: { color: '#EEF5FF', fontSize: 14, marginBottom: 4 },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  overlay: { position: 'absolute', alignSelf: 'center', backgroundColor: '#F4F9FF', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: '#C5D9F5' },
+  overlayText: { color: '#071929', fontWeight: 'bold' },
+  jobCard: { position: 'absolute', left: 24, right: 24, backgroundColor: '#F4F9FF', padding: 20, borderRadius: 16, borderWidth: 1, borderColor: '#C5D9F5' },
+  jobTitle: { color: '#005CE6', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
+  jobText: { color: '#071929', fontSize: 14, marginBottom: 4 },
 });

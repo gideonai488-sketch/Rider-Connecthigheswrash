@@ -28,7 +28,7 @@ export default function SignInScreen() {
 
   return (
     <View style={styles.container}>
-      <LinearGradient colors={['rgba(0,191,255,0.15)', 'transparent']} style={styles.topGradient} />
+      <LinearGradient colors={['rgba(0,92,230,0.15)', 'transparent']} style={styles.topGradient} />
       <KeyboardAwareScrollViewCompat contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
           <Text style={styles.title}>Highest Wash Rider</Text>
@@ -39,7 +39,7 @@ export default function SignInScreen() {
           <TextInput
             style={styles.input}
             placeholder="Email"
-            placeholderTextColor="#4A8AAA"
+            placeholderTextColor="#4A6B8A"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -48,7 +48,7 @@ export default function SignInScreen() {
           <TextInput
             style={styles.input}
             placeholder="Password"
-            placeholderTextColor="#4A8AAA"
+            placeholderTextColor="#4A6B8A"
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -77,7 +77,7 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#020D1C',
+    backgroundColor: '#FFFFFF',
   },
   topGradient: {
     position: 'absolute',
@@ -97,30 +97,30 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#EEF5FF',
+    color: '#071929',
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: '#4A8AAA',
+    color: '#4A6B8A',
   },
   form: {
     gap: 16,
   },
   input: {
-    backgroundColor: '#071E3A',
+    backgroundColor: '#EDF3FF',
     borderWidth: 1,
-    borderColor: '#0D3362',
+    borderColor: '#C5D9F5',
     borderRadius: 12,
     padding: 16,
-    color: '#EEF5FF',
+    color: '#071929',
     fontSize: 16,
   },
   forgotContainer: {
     alignItems: 'flex-end',
   },
   forgotText: {
-    color: '#00BFFF',
+    color: '#005CE6',
     fontSize: 14,
   },
   signupContainer: {
@@ -129,11 +129,11 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   signupText: {
-    color: '#4A8AAA',
+    color: '#4A6B8A',
     fontSize: 14,
   },
   signupLink: {
-    color: '#00BFFF',
+    color: '#005CE6',
     fontSize: 14,
     fontWeight: 'bold',
   },

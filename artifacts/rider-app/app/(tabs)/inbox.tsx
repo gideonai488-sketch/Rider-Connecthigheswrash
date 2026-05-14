@@ -66,10 +66,10 @@ export default function InboxScreen() {
         keyExtractor={item => item.id}
         renderItem={({ item }) => <NotificationItem notification={item} onPress={() => handleRead(item.id, item.read)} />}
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00BFFF" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#005CE6" />}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Feather name="bell-off" size={48} color="#0D3362" style={styles.emptyIcon} />
+            <Feather name="bell-off" size={48} color="#C5D9F5" style={styles.emptyIcon} />
             <Text style={styles.emptyTitle}>All caught up</Text>
             <Text style={styles.emptyText}>You don't have any new notifications.</Text>
           </View>
@@ -80,11 +80,11 @@ export default function InboxScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#020D1C' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   header: { padding: 24, paddingBottom: 16 },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#EEF5FF' },
+  title: { fontSize: 28, fontWeight: 'bold', color: '#071929' },
   emptyState: { alignItems: 'center', justifyContent: 'center', padding: 40, marginTop: 40 },
   emptyIcon: { marginBottom: 16 },
-  emptyTitle: { color: '#EEF5FF', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  emptyText: { color: '#4A8AAA', textAlign: 'center' },
+  emptyTitle: { color: '#071929', fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
+  emptyText: { color: '#4A6B8A', textAlign: 'center' },
 });
