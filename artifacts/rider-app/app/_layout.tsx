@@ -4,12 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import React, { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { RiderProvider } from '@/context/RiderContext';
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
 
@@ -18,7 +20,7 @@ const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   const { session, isLoading, rider, isReadyToWork, user } = useAuth();
-  
+
   useEffect(() => {
     if (isLoading) return;
     if (!session) {
@@ -34,22 +36,29 @@ function RootLayoutNav() {
   }, [session, isLoading, rider, isReadyToWork]);
 
   async function registerForPushNotificationsAsync() {
-    if (user) {
+    if (!user) return;
+
+    // expo-notifications push tokens require a development build with a projectId.
+    // In Expo Go the PushNotificationIOS native module doesn't exist — skip entirely.
+    if (Constants.appOwnership === 'expo') return;
+
+    // Web doesn't support push tokens
+    if (Platform.OS === 'web') return;
+
+    try {
       const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
       if (existingStatus !== 'granted') {
         const { status } = await Notifications.requestPermissionsAsync();
         finalStatus = status;
       }
-      if (finalStatus !== 'granted') {
-        return;
-      }
-      try {
-        const token = (await Notifications.getExpoPushTokenAsync()).data;
-        await supabase.from('riders').update({ push_token: token }).eq('id', user.id);
-      } catch (e) {
-        console.error('Failed to get push token', e);
-      }
+      if (finalStatus !== 'granted') return;
+
+      const token = (await Notifications.getExpoPushTokenAsync()).data;
+      await supabase.from('riders').update({ push_token: token }).eq('id', user.id);
+    } catch (e) {
+      // Non-fatal — push notifications are a nice-to-have
+      console.warn('Push token registration skipped:', e);
     }
   }
 
