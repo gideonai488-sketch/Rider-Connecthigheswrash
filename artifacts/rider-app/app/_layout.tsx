@@ -22,7 +22,7 @@ function RootLayoutNav() {
   useEffect(() => {
     if (isLoading) return;
     if (!session) {
-      router.replace('/(auth)/sign-in');
+      router.replace('/welcome');
     } else if (!rider) {
       router.replace('/(auth)/sign-up');
     } else if (!isReadyToWork) {
@@ -55,6 +55,7 @@ function RootLayoutNav() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="welcome" />
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="job/[id]" options={{ headerShown: true, headerTitle: 'Job Details', headerStyle: { backgroundColor: '#0D0E1A' }, headerTintColor: '#F0F0FA' }} />
