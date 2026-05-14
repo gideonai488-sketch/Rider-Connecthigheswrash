@@ -136,6 +136,16 @@ export default function PayoutsSettingsScreen() {
 
   const verifyAccount = async () => {
     if (!selectedBank || accountNumber.length < acctFmt.minLen) return;
+
+    // Ghana: Paystack does not support /bank/resolve for GH accounts.
+    // Use the rider's registered name and go straight to confirm.
+    if (!acctFmt.autoVerify) {
+      const fallbackName = profile?.full_name?.trim() || 'Account Holder';
+      setVerifiedName(fallbackName);
+      setAddStep('confirm');
+      return;
+    }
+
     setVerifying(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
