@@ -25,7 +25,10 @@ function RootLayoutNav() {
 
   useEffect(() => {
     if (isLoading) return;
-    // Never interrupt the phone-verification screen — it navigates itself on success
+
+    // Auth screens (sign-up, sign-in, onboarding, verify-phone, forgot) navigate
+    // themselves after completing their action — don't interrupt them.
+    if (segments[0] === '(auth)') return;
     if (segments.some(s => s === 'verify-phone')) return;
 
     if (!session) {
@@ -38,7 +41,10 @@ function RootLayoutNav() {
       router.replace('/(tabs)');
       registerForPushNotificationsAsync();
     }
-  }, [session, isLoading, rider, isReadyToWork, segments]);
+    // segments is intentionally read but NOT listed as a dep —
+    // this guard reacts to auth state changes only, not user navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, isLoading, rider, isReadyToWork]);
 
   async function registerForPushNotificationsAsync() {
     if (!user) return;
