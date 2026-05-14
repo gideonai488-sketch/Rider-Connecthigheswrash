@@ -53,6 +53,9 @@ export default function SignUpScreen() {
       return;
     }
     setLoading(true);
+
+    const fullPhone = selectedCountry ? `${selectedCountry.dial}${phone}` : phone;
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -60,7 +63,7 @@ export default function SignUpScreen() {
         data: {
           requested_role: 'rider',
           full_name: fullName,
-          phone: selectedCountry ? `${selectedCountry.dial}${phone}` : phone,
+          phone: fullPhone,
           country: selectedCountry?.name ?? '',
           country_code: selectedCountry?.code ?? '',
           city,
@@ -73,11 +76,44 @@ export default function SignUpScreen() {
     if (error) {
       Alert.alert('Sign Up Failed', error.message);
       setLoading(false);
+      return;
+    }
+
+    if (data.user) {
+      // Save all collected fields to both tables in parallel
+      await Promise.all([
+        // profiles: name, contact, locale — trigger creates the row, upsert fills the fields
+        supabase.from('profiles').upsert({
+          id: data.user.id,
+          full_name: fullName,
+          email,
+          phone: fullPhone,
+          country: selectedCountry?.name ?? '',
+          country_code: selectedCountry?.code ?? '',
+          city,
+          area,
+          currency,
+        }),
+        // riders: location/zone fields used for order matching
+        supabase.from('riders').upsert({
+          id: data.user.id,
+          city,
+          area,
+          country_code: selectedCountry?.code ?? '',
+        }),
+      ]);
+    }
+
+    setLoading(false);
+
+    // If Supabase email confirmation is ON, tell the rider to check their inbox
+    if (data.session === null && data.user && !data.user.confirmed_at) {
+      Alert.alert(
+        'Check Your Email',
+        `We sent a confirmation link to ${email}. Open it to activate your account, then come back to sign in.`,
+        [{ text: 'OK', onPress: () => router.replace('/(auth)/sign-in') }]
+      );
     } else {
-      if (data.user) {
-        await supabase.from('riders').insert({ id: data.user.id });
-      }
-      setLoading(false);
       router.replace('/(auth)/onboarding');
     }
   };
