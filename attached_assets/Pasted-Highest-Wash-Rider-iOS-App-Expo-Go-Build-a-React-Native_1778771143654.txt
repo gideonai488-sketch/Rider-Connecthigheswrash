@@ -1,0 +1,133 @@
+Highest Wash — Rider iOS App (Expo Go)
+Build a React Native + Expo (SDK 51+) app for delivery riders. Riders pick up dirty laundry from customers, deliver to merchants, and return clean laundry — same rider does both legs. Customer + merchant apps connect to the same Lovable Cloud / Supabase backend.
+
+1. Backend connection (DO NOT change)
+SUPABASE_URL              = https://jxilnjudduetykuxiehp.supabase.co
+SUPABASE_ANON_KEY         = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp4aWxuanVkZHVldHlrdXhpZWhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyMTQ5NDcsImV4cCI6MjA5Mzc5MDk0N30.iJHSz-8QQ_VoUd25E0890PgBfaC4b8igNSSyy9LZVc4
+EDGE_FUNCTIONS_BASE_URL   = https://jxilnjudduetykuxiehp.functions.supabase.co
+@supabase/supabase-js + AsyncStorage for session. Email auto-confirm ON. Phone OTP via Prelude (send-otp/verify-otp).
+
+On signup pass { requested_role: 'rider', full_name, phone, country, country_code, city, area, currency }. The handle_new_user trigger creates profiles and a user_roles row with role='rider'. After that the app must INSERT a row into riders keyed by id = auth.uid().
+
+2. Tables this app reads/writes
+Table	Use
+profiles	Self profile (id = auth.uid). RLS: self
+user_roles	role='rider'
+riders	One row per rider (id = auth.uid). Fields: vehicle_type, plate_number, country_code, city, area, lat, lng, is_online, rating, bank_code/account/name, paystack_subaccount_code, push_token, push_platform
+rider_documents	KYC uploads (kind: license, id, vehicle, insurance) → storage bucket rider-documents (private)
+rider_addresses	Saved start/home locations
+rider_payout_accounts	Bank accounts for payouts
+rider_notification_prefs	push / email / sms toggles
+hw_orders	Active jobs. RLS: SELECT/UPDATE where rider_id = me. Use this as the primary job table
+hw_order_items	Items on the job
+hw_order_status_events	Status history (auto-logged)
+order_tracking	INSERT live location pings (stage, lat, lng, note)
+chats / messages	Chat with customer + merchant
+notifications	In-app inbox
+notification_prefs	Generic prefs (sound, ringtone, vibrate, push, in_app)
+push_tokens	Expo push token (platform='ios')
+payouts	Earnings history (merchant_id NULL, rider_id = me)
+services	Public catalog (read-only)
+fx_rates	FX
+disputes	Disputes affecting your jobs
+3. Edge functions to call
+POST + Authorization: Bearer <token>.
+
+Function	Body	Purpose
+send-otp	{ phone }	Send phone OTP
+verify-otp	{ phone, code }	Verify, sets phone_verified
+broadcast-rider-bids	{ order_id }	(Optional) request rebroadcast / availability ping
+assign-nearest-rider	{ order_id }	Manual self-claim of an unassigned job (only if you're nearest+online)
+request-payout	{ amount, currency }	Request payout
+paystack-init-payout	{ payout_id }	Trigger Paystack transfer
+geolocate	{ lat, lng }	Reverse geocode current GPS
+get-fx-rates / exchange-rates	{}	FX
+delete-account	{}	Self-delete
+auto-reassign-cron	(cron only)	Reassigns stale orders. Riders should NOT call directly; they receive notifications from it
+Riders should NOT call: accept-bid, cancel-order, place-merchant-bid, merchant-decline-order, register-merchant-subaccount, paystack-init, paystack-verify, notify-rider, simulate-bids, trending-services, send-push, calculate-delivery-fee.
+
+4. Realtime channels
+supabase.channel('rider-feed')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'hw_orders', filter: `rider_id=eq.${userId}` }, refresh)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, refresh)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, refresh)
+  .subscribe()
+Play a job ringtone (expo-av, looping) when a new notifications row of type='order' arrives. Stop on tap.
+
+5. Order lifecycle (full state machine you must drive)
+broadcast → accepted → washing → ready_for_rider → assigned → picked_up → delivered
+
+Auto-flow: when customer calls accept-bid, server picks the nearest online rider in same country+city, sets hw_orders.rider_id = you, status='assigned', and inserts a notification for you with the fare breakdown and rider_payout.
+
+Rider transitions (UPDATE hw_orders.status directly — RLS allows it):
+
+assigned — accept the job in-app (acknowledgement only; server already assigned)
+→ picked_up — after picking dirty laundry from customer (insert order_tracking row stage='picked_up' with current GPS)
+(merchant flips to washing then ready_for_rider)
+→ picked_up again from merchant (return leg) — insert tracking
+→ delivered — final hand-off to customer; set hw_orders.delivered_at = now()
+While moving, push GPS to riders.lat/lng every 15s and INSERT into order_tracking (stage='enroute') every 30s. The customer's track screen subscribes live.
+
+6. Required screens (Expo Router)
+app/
+  _layout.tsx                  // Auth + role gate
+  (auth)/
+    sign-in.tsx
+    sign-up.tsx                // captures requested_role='rider'
+    onboarding.tsx             // KYC upload (license, ID, vehicle, insurance) + bank
+    forgot.tsx | reset.tsx
+  (tabs)/
+    _layout.tsx
+    index.tsx                  // Home: online toggle (writes riders.is_online), today's earnings, rating, current job summary
+    jobs.tsx                   // List of active hw_orders where rider_id = me
+    map.tsx                    // Map view of current job: pickup → merchant → return route
+    earnings.tsx               // Payouts, request payout
+    inbox.tsx                  // Notifications
+    profile.tsx                // Profile, vehicle, KYC, payouts, settings
+  job/[id].tsx                 // Job detail: status timeline, customer/merchant cards, call/chat buttons, status update buttons, photo proof upload to storage `order-proof`
+  chat/[orderId].tsx           // Realtime chat
+  settings/notifications.tsx   // ringtone, push, sound, vibrate
+  settings/payouts.tsx         // Bank account → rider_payout_accounts, request-payout
+  settings/account.tsx         // Edit, delete-account
+7. Theme
+Same design language as customer/merchant apps:
+
+NativeWind v4 + Tailwind tokens via oklch
+primary oklch(0.66 0.22 268), gradient to oklch(0.74 0.18 320)
+bg oklch(0.08 0.02 270), glass surfaces, rounded-2xl
+Inter / SF Pro
+expo-haptics on every press; expo-av for ringtone; expo-location for GPS; react-native-maps for map; expo-camera + expo-image-picker for proof photos; expo-notifications for push.
+8. Earnings / commission rules (display)
+rider_payout = 0.8 × delivery_fee per delivered job (server-computed, stored on hw_orders).
+Show fare breakdown on each job: distance_km, eta_minutes, delivery_fee, your 80% share, currency.
+Currencies supported: USD, NGN, GHS, KES, ZAR, GBP, EUR, MAD, QAR, SAR, EGP, MYR, AED, AUD, CAD, SGD, PHP, KWD, MXN, XOF, CHF.
+Pricing model (already in server, read-only here): base + bookingFee + km*perKm + min*perMin, min fare floor enforced. Round-trip distance = rider→pickup + pickup→merchant + merchant→pickup return.
+9. Auth + role + readiness gate
+Block access to job feed until ALL true:
+
+email verified (auto)
+riders row exists
+rider_documents has at least: license, id, vehicle with status='approved' (admin-side)
+rider_payout_accounts has a row (or riders.bank_account_number set)
+Live GPS permission granted
+When riders.is_online = true, app must keep GPS streaming and the app foregrounded (or background-task on iOS).
+
+10. Storage buckets used
+rider-documents (private) — KYC files, path <rider_id>/<kind>/<filename>
+order-proof (private) — pickup/delivery photos, path <order_id>/<stage>/<uuid>.jpg
+avatars (public) — profile pic
+11. Build / deploy
+Expo prebuild → EAS build for iOS. Bundle id com.highestwash.rider. Entitlements: location (always), background-fetch, push, camera. Use Expo Go for dev iteration.
+
+12. Acceptance checklist
+ Sign up as rider; complete KYC + bank
+ Toggle online — riders.is_online=true, GPS pushes lat/lng
+ Customer accepts a bid in their app; you receive push + ringtone with fare quote
+ Open job → see customer pickup, merchant address, fare breakdown, your 80% payout
+ Status flow: assigned → picked_up (with photo) → (wait for ready_for_rider) → picked_up → delivered
+ order_tracking rows created at each stage; customer's live track screen updates
+ Chat works with customer + merchant in realtime
+ Earnings tab sums rider_payout from delivered hw_orders
+ Request payout → payouts row created
+ Notification ringtone + prefs persist
+ Delete account works

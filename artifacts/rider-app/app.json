@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Highest Wash Rider",
+    "slug": "rider-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "rider-app",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D0E1A"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.highestwash.rider",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Highest Wash needs your location to track deliveries",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Highest Wash needs your location to track deliveries in the background",
+        "NSCameraUsageDescription": "Take photos of delivery proof"
+      }
+    },
+    "android": {
+      "package": "com.highestwash.rider"
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://replit.com/"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser",
+      "expo-location",
+      "expo-notifications"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

@@ -1,0 +1,95 @@
+import 'react-native-url-polyfill/auto';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { router, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import React, { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { RiderProvider } from '@/context/RiderContext';
+import * as Notifications from 'expo-notifications';
+import { supabase } from '@/lib/supabase';
+
+SplashScreen.preventAutoHideAsync();
+const queryClient = new QueryClient();
+
+function RootLayoutNav() {
+  const { session, isLoading, rider, isReadyToWork, user } = useAuth();
+  
+  useEffect(() => {
+    if (isLoading) return;
+    if (!session) {
+      router.replace('/(auth)/sign-in');
+    } else if (!rider) {
+      router.replace('/(auth)/sign-up');
+    } else if (!isReadyToWork) {
+      router.replace('/(auth)/onboarding');
+    } else {
+      router.replace('/(tabs)');
+      registerForPushNotificationsAsync();
+    }
+  }, [session, isLoading, rider, isReadyToWork]);
+
+  async function registerForPushNotificationsAsync() {
+    if (user) {
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+      if (finalStatus !== 'granted') {
+        return;
+      }
+      try {
+        const token = (await Notifications.getExpoPushTokenAsync()).data;
+        await supabase.from('riders').update({ push_token: token }).eq('id', user.id);
+      } catch (e) {
+        console.error('Failed to get push token', e);
+      }
+    }
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(auth)" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="job/[id]" options={{ headerShown: true, headerTitle: 'Job Details', headerStyle: { backgroundColor: '#0D0E1A' }, headerTintColor: '#F0F0FA' }} />
+      <Stack.Screen name="chat/[orderId]" options={{ headerShown: true, headerTitle: 'Chat', headerStyle: { backgroundColor: '#0D0E1A' }, headerTintColor: '#F0F0FA' }} />
+      <Stack.Screen name="settings/notifications" options={{ headerShown: true, headerTitle: 'Notifications', headerStyle: { backgroundColor: '#0D0E1A' }, headerTintColor: '#F0F0FA' }} />
+      <Stack.Screen name="settings/payouts" options={{ headerShown: true, headerTitle: 'Payout Accounts', headerStyle: { backgroundColor: '#0D0E1A' }, headerTintColor: '#F0F0FA' }} />
+      <Stack.Screen name="settings/account" options={{ headerShown: true, headerTitle: 'Account', headerStyle: { backgroundColor: '#0D0E1A' }, headerTintColor: '#F0F0FA' }} />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) SplashScreen.hideAsync();
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) return null;
+
+  return (
+    <SafeAreaProvider>
+      <ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <KeyboardProvider>
+              <AuthProvider>
+                <RiderProvider>
+                  <RootLayoutNav />
+                </RiderProvider>
+              </AuthProvider>
+            </KeyboardProvider>
+          </GestureHandlerRootView>
+        </QueryClientProvider>
+      </ErrorBoundary>
+    </SafeAreaProvider>
+  );
+}
