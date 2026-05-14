@@ -14,6 +14,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientButton } from '@/components/GradientButton';
 import { supabase } from '@/lib/supabase';
 
+const EDGE_BASE = process.env.EXPO_PUBLIC_EDGE_FUNCTIONS_BASE_URL!;
+
+async function getAuthHeader() {
+  const { data: { session } } = await supabase.auth.getSession();
+  return `Bearer ${session?.access_token ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY}`;
+}
+
 export default function VerifyPhoneScreen() {
   const insets = useSafeAreaInsets();
   const { phone } = useLocalSearchParams<{ phone: string }>();
@@ -45,36 +52,58 @@ export default function VerifyPhoneScreen() {
   };
 
   const handleVerify = async () => {
-    const token = otp.join('');
-    if (token.length < 6) {
+    const code = otp.join('');
+    if (code.length < 6) {
       Alert.alert('Enter Code', 'Please enter the 6-digit code we sent you.');
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.verifyOtp({
-      phone: phone ?? '',
-      token,
-      type: 'phone_change',
-    });
-    setLoading(false);
-    if (error) {
-      Alert.alert('Invalid Code', error.message);
-    } else {
-      router.replace('/(auth)/onboarding');
+    try {
+      const res = await fetch(`${EDGE_BASE}/verify-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: await getAuthHeader(),
+        },
+        body: JSON.stringify({ phone, code }),
+      });
+      const json = await res.json();
+      if (json.verified) {
+        router.replace('/(auth)/onboarding');
+      } else {
+        Alert.alert('Invalid Code', json.error ?? 'That code didn\'t work. Please try again.');
+      }
+    } catch (err: any) {
+      Alert.alert('Error', err?.message ?? 'Could not verify. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleResend = async () => {
     if (resendCountdown > 0 || resending) return;
     setResending(true);
-    const { error } = await supabase.auth.updateUser({ phone: phone ?? '' });
-    setResending(false);
-    if (error) {
-      Alert.alert('Error', error.message);
-    } else {
-      setResendCountdown(60);
-      setOtp(['', '', '', '', '', '']);
-      inputs.current[0]?.focus();
+    try {
+      const res = await fetch(`${EDGE_BASE}/send-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: await getAuthHeader(),
+        },
+        body: JSON.stringify({ phone }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        setResendCountdown(60);
+        setOtp(['', '', '', '', '', '']);
+        inputs.current[0]?.focus();
+      } else {
+        Alert.alert('Error', json.error ?? 'Could not resend. Please try again.');
+      }
+    } catch (err: any) {
+      Alert.alert('Error', err?.message ?? 'Could not resend.');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -117,11 +146,7 @@ export default function VerifyPhoneScreen() {
         </View>
 
         <View style={styles.btnWrap}>
-          <GradientButton
-            title="Verify"
-            onPress={handleVerify}
-            loading={loading}
-          />
+          <GradientButton title="Verify" onPress={handleVerify} loading={loading} />
         </View>
 
         <Pressable

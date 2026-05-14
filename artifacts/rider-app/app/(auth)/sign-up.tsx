@@ -105,10 +105,21 @@ export default function SignUpScreen() {
           // non-fatal — profile can be completed later
         }
 
-        // Trigger SMS OTP — don't let this block navigation either
+        // Trigger SMS OTP via Prelude edge function
         if (fullPhone) {
           try {
-            await supabase.auth.updateUser({ phone: fullPhone });
+            const { data: { session: s } } = await supabase.auth.getSession();
+            await fetch(
+              `${process.env.EXPO_PUBLIC_EDGE_FUNCTIONS_BASE_URL}/send-otp`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${s?.access_token ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY}`,
+                },
+                body: JSON.stringify({ phone: fullPhone }),
+              }
+            );
           } catch (_smsErr) {
             // OTP screen has a resend button — proceed anyway
           }
