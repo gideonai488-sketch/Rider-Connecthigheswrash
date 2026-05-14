@@ -25,7 +25,7 @@ export default function VerifyPhoneScreen() {
   const insets = useSafeAreaInsets();
   const { phone } = useLocalSearchParams<{ phone: string }>();
 
-  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+  const [otp, setOtp] = useState(['', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(60);
   const [resending, setResending] = useState(false);
@@ -42,7 +42,7 @@ export default function VerifyPhoneScreen() {
     const next = [...otp];
     next[idx] = val.slice(-1);
     setOtp(next);
-    if (val && idx < 5) inputs.current[idx + 1]?.focus();
+    if (val && idx < 3) inputs.current[idx + 1]?.focus();
   };
 
   const handleKeyPress = (e: any, idx: number) => {
@@ -53,8 +53,8 @@ export default function VerifyPhoneScreen() {
 
   const handleVerify = async () => {
     const code = otp.join('');
-    if (code.length < 6) {
-      Alert.alert('Enter Code', 'Please enter the 6-digit code we sent you.');
+    if (code.length < 4) {
+      Alert.alert('Enter Code', 'Please enter the 4-digit code we sent you.');
       return;
     }
     setLoading(true);
@@ -95,7 +95,7 @@ export default function VerifyPhoneScreen() {
       const json = await res.json();
       if (json.ok) {
         setResendCountdown(60);
-        setOtp(['', '', '', '', '', '']);
+        setOtp(['', '', '', '']);
         inputs.current[0]?.focus();
       } else {
         Alert.alert('Error', json.error ?? 'Could not resend. Please try again.');
@@ -124,7 +124,7 @@ export default function VerifyPhoneScreen() {
 
         <Text style={styles.title}>Verify your number</Text>
         <Text style={styles.sub}>
-          Enter the 6-digit code sent to{'\n'}
+          Enter the 4-digit code sent to{'\n'}
           <Text style={styles.phone}>{masked}</Text>
         </Text>
 
