@@ -56,66 +56,75 @@ export default function SignUpScreen() {
 
     const fullPhone = selectedCountry ? `${selectedCountry.dial}${phone}` : phone;
 
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          requested_role: 'rider',
-          full_name: fullName,
-          phone: fullPhone,
-          country: selectedCountry?.name ?? '',
-          country_code: selectedCountry?.code ?? '',
-          city,
-          area,
-          currency,
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            requested_role: 'rider',
+            full_name: fullName,
+            phone: fullPhone,
+            country: selectedCountry?.name ?? '',
+            country_code: selectedCountry?.code ?? '',
+            city,
+            area,
+            currency,
+          },
         },
-      },
-    });
+      });
 
-    if (error) {
-      Alert.alert('Sign Up Failed', error.message);
+      if (error) {
+        Alert.alert('Sign Up Failed', error.message);
+        return;
+      }
+
+      if (data.user) {
+        // Save all fields to both tables — don't let DB errors block navigation
+        try {
+          await Promise.all([
+            supabase.from('profiles').upsert({
+              id: data.user.id,
+              full_name: fullName,
+              email,
+              phone: fullPhone,
+              country: selectedCountry?.name ?? '',
+              country_code: selectedCountry?.code ?? '',
+              city,
+              area,
+              currency,
+            }),
+            supabase.from('riders').upsert({
+              id: data.user.id,
+              city,
+              area,
+              country_code: selectedCountry?.code ?? '',
+            }),
+          ]);
+        } catch (_dbErr) {
+          // non-fatal — profile can be completed later
+        }
+
+        // Trigger SMS OTP — don't let this block navigation either
+        if (fullPhone) {
+          try {
+            await supabase.auth.updateUser({ phone: fullPhone });
+          } catch (_smsErr) {
+            // OTP screen has a resend button — proceed anyway
+          }
+        }
+      }
+
+      // Navigate regardless — OTP screen lets them resend if SMS didn't arrive
+      if (fullPhone) {
+        router.replace({ pathname: '/(auth)/verify-phone', params: { phone: fullPhone } });
+      } else {
+        router.replace('/(auth)/onboarding');
+      }
+    } catch (err: any) {
+      Alert.alert('Error', err?.message ?? 'Something went wrong. Please try again.');
+    } finally {
       setLoading(false);
-      return;
-    }
-
-    if (data.user) {
-      // Save all collected fields to both tables in parallel
-      await Promise.all([
-        // profiles: name, contact, locale — trigger creates the row, upsert fills the fields
-        supabase.from('profiles').upsert({
-          id: data.user.id,
-          full_name: fullName,
-          email,
-          phone: fullPhone,
-          country: selectedCountry?.name ?? '',
-          country_code: selectedCountry?.code ?? '',
-          city,
-          area,
-          currency,
-        }),
-        // riders: location/zone fields used for order matching
-        supabase.from('riders').upsert({
-          id: data.user.id,
-          city,
-          area,
-          country_code: selectedCountry?.code ?? '',
-        }),
-      ]);
-    }
-
-    // Trigger SMS OTP to verify the rider's phone number
-    if (fullPhone) {
-      await supabase.auth.updateUser({ phone: fullPhone });
-    }
-
-    setLoading(false);
-
-    // Go to SMS OTP screen if phone was provided, otherwise straight to onboarding
-    if (fullPhone) {
-      router.replace({ pathname: '/(auth)/verify-phone', params: { phone: fullPhone } });
-    } else {
-      router.replace('/(auth)/onboarding');
     }
   };
 
