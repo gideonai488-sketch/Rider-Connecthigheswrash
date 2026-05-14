@@ -127,13 +127,28 @@ export default function OnboardingScreen() {
   }
 
   const isDocStep = step < 4;
+  const totalSteps = 5;
+
+  const skipDoc = () => {
+    setImageUri(null);
+    setStep(step + 1);
+  };
+
+  const skipAll = () => {
+    router.replace('/(tabs)');
+  };
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.stepIndicator}>Step {step + 1} of 5</Text>
+        <View style={styles.headerRow}>
+          <Text style={styles.stepIndicator}>Step {step + 1} of {totalSteps}</Text>
+          <Pressable onPress={skipAll} hitSlop={8}>
+            <Text style={styles.skipAllText}>Skip all</Text>
+          </Pressable>
+        </View>
         <View style={styles.progressBar}>
-          <View style={[styles.progressFill, { width: `${((step) / 5) * 100}%` }]} />
+          <View style={[styles.progressFill, { width: `${((step) / totalSteps) * 100}%` }]} />
         </View>
       </View>
 
@@ -142,6 +157,7 @@ export default function OnboardingScreen() {
           <View style={styles.content}>
             <Text style={styles.title}>{DOC_STEPS[step].title}</Text>
             <Text style={styles.subtitle}>{DOC_STEPS[step].desc}</Text>
+            <Text style={styles.optionalBadge}>Optional</Text>
 
             <Pressable style={styles.imagePicker} onPress={pickImage}>
               {imageUri ? (
@@ -157,11 +173,16 @@ export default function OnboardingScreen() {
             <View style={{ marginTop: 24 }}>
               <GradientButton title="Upload & Continue" onPress={uploadDoc} loading={loading} disabled={!imageUri} />
             </View>
+
+            <Pressable style={styles.skipButton} onPress={skipDoc}>
+              <Text style={styles.skipButtonText}>Skip for now</Text>
+            </Pressable>
           </View>
         ) : (
           <View style={styles.content}>
             <Text style={styles.title}>Bank Account</Text>
             <Text style={styles.subtitle}>Where should we send your payouts?</Text>
+            <Text style={styles.optionalBadge}>Optional</Text>
 
             <View style={styles.form}>
               <TextInput style={styles.input} placeholder="Bank Name" placeholderTextColor="#4A6B8A" value={bankName} onChangeText={setBankName} />
@@ -171,8 +192,12 @@ export default function OnboardingScreen() {
             </View>
 
             <View style={{ marginTop: 24 }}>
-              <GradientButton title="Complete Setup" onPress={saveBankDetails} loading={loading} />
+              <GradientButton title="Save & Continue" onPress={saveBankDetails} loading={loading} />
             </View>
+
+            <Pressable style={styles.skipButton} onPress={skipAll}>
+              <Text style={styles.skipButtonText}>Skip for now — go to app</Text>
+            </Pressable>
           </View>
         )}
       </KeyboardAwareScrollViewCompat>
@@ -189,7 +214,12 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, padding: 24 },
   content: { flex: 1 },
   title: { fontSize: 24, fontWeight: 'bold', color: '#071929', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#4A6B8A', marginBottom: 32 },
+  subtitle: { fontSize: 16, color: '#4A6B8A', marginBottom: 8 },
+  optionalBadge: { fontSize: 12, color: '#005CE6', fontWeight: '600', backgroundColor: '#EDF3FF', alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, marginBottom: 24, overflow: 'hidden' },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  skipAllText: { color: '#4A6B8A', fontSize: 14, textDecorationLine: 'underline' },
+  skipButton: { marginTop: 16, alignItems: 'center', paddingVertical: 12 },
+  skipButtonText: { color: '#4A6B8A', fontSize: 15, textDecorationLine: 'underline' },
   imagePicker: { height: 200, backgroundColor: '#EDF3FF', borderRadius: 16, borderWidth: 1, borderColor: '#C5D9F5', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   previewImage: { width: '100%', height: '100%', resizeMode: 'cover' },
   placeholderContainer: { alignItems: 'center', gap: 12 },

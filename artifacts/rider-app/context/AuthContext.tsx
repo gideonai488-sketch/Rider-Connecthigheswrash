@@ -12,6 +12,7 @@ interface AuthContextType {
   payoutAccounts: RiderPayoutAccount[];
   isLoading: boolean;
   isReadyToWork: boolean;
+  canGoOnline: boolean;
   refreshRider: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -90,10 +91,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return doc && doc.status === 'approved';
   });
 
-  const isReadyToWork = !!(rider && hasApprovedDocs && payoutAccounts.length > 0);
+  // Navigation gate: just needs a rider row (docs are optional)
+  const isReadyToWork = !!rider;
+
+  // Stricter check used only for the "Go Online" toggle
+  const canGoOnline = !!(rider && hasApprovedDocs && payoutAccounts.length > 0);
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, rider, riderDocuments, payoutAccounts, isLoading, isReadyToWork, refreshRider, signOut }}>
+    <AuthContext.Provider value={{ session, user, profile, rider, riderDocuments, payoutAccounts, isLoading, isReadyToWork, canGoOnline, refreshRider, signOut }}>
       {children}
     </AuthContext.Provider>
   );
