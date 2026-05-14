@@ -34,9 +34,11 @@ const SUPPORTED_COUNTRIES = [
 ];
 
 /** Account number format per country */
-const ACCT_FORMAT: Record<string, { minLen: number; maxLen: number; autoVerify: boolean; hint: string }> = {
-  NG: { minLen: 10, maxLen: 10, autoVerify: true,  hint: '10-digit NUBAN number' },
-  GH: { minLen: 10, maxLen: 16, autoVerify: false, hint: '10–16 digit account number' },
+const ACCT_FORMAT: Record<string, { minLen: number; maxLen: number; autoVerify: boolean; manualName: boolean; hint: string }> = {
+  // Nigeria — NUBAN: exactly 10 digits, Paystack resolves name automatically
+  NG: { minLen: 10, maxLen: 10, autoVerify: true,  manualName: false, hint: '10-digit NUBAN number' },
+  // Ghana — Paystack bank/resolve not supported; rider enters their name manually
+  GH: { minLen: 10, maxLen: 16, autoVerify: false, manualName: true,  hint: '10–16 digit account number' },
 };
 
 export default function PayoutsSettingsScreen() {
@@ -59,6 +61,7 @@ export default function PayoutsSettingsScreen() {
   const [selectedBank, setSelectedBank] = useState<PaystackBank | null>(null);
   const [accountNumber, setAccountNumber] = useState('');
   const [verifiedName, setVerifiedName] = useState('');
+  const [manualAccountName, setManualAccountName] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -106,6 +109,7 @@ export default function PayoutsSettingsScreen() {
     setSelectedBank(null);
     setAccountNumber('');
     setVerifiedName('');
+    setManualAccountName('');
     setBankSearch('');
   };
 
@@ -114,12 +118,13 @@ export default function PayoutsSettingsScreen() {
     setBankSearch('');
     setAccountNumber('');
     setVerifiedName('');
+    setManualAccountName('');
     setAddStep('enter_number');
   };
 
   const acctFmt = ACCT_FORMAT[selectedCountry] ?? ACCT_FORMAT.NG;
 
-  // Auto-verify for countries that support it (Nigeria: exactly 10 digits)
+  // Auto-verify for Nigeria (exactly 10 digits)
   useEffect(() => {
     if (
       acctFmt.autoVerify &&
@@ -134,6 +139,13 @@ export default function PayoutsSettingsScreen() {
 
   const verifyAccount = async () => {
     if (!selectedBank || accountNumber.length < acctFmt.minLen) return;
+
+    // Countries that don't support Paystack resolve: skip to manual name entry
+    if (acctFmt.manualName) {
+      setAddStep('confirm');
+      return;
+    }
+
     setVerifying(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -159,8 +171,11 @@ export default function PayoutsSettingsScreen() {
     }
   };
 
+  // The name we'll actually save — verified (NG) or manually entered (GH)
+  const effectiveAccountName = acctFmt.manualName ? manualAccountName.trim() : verifiedName;
+
   const linkAccount = async () => {
-    if (!user || !selectedBank || !accountNumber || !verifiedName) return;
+    if (!user || !selectedBank || !accountNumber || !effectiveAccountName) return;
     setSaving(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -174,7 +189,7 @@ export default function PayoutsSettingsScreen() {
           account_number: accountNumber,
           bank_code: selectedBank.code,
           bank_name: selectedBank.name,
-          account_name: verifiedName,
+          account_name: effectiveAccountName,
           set_default: payoutAccounts.length === 0,
         }),
       });
@@ -363,26 +378,31 @@ export default function PayoutsSettingsScreen() {
                 {accountNumber.length}/{acctFmt.maxLen} digits · {acctFmt.hint}
               </Text>
 
-              {/* Manual verify button (Ghana and other non-auto countries) */}
-              {!acctFmt.autoVerify && addStep === 'enter_number' && !verifying && (
+              {/* Continue button — for manual-name countries (Ghana): skip Paystack, go to confirm */}
+              {!acctFmt.autoVerify && !acctFmt.manualName && addStep === 'enter_number' && !verifying && (
                 <Pressable
-                  style={[
-                    styles.verifyBtn,
-                    accountNumber.length < acctFmt.minLen && styles.verifyBtnDisabled,
-                  ]}
+                  style={[styles.verifyBtn, accountNumber.length < acctFmt.minLen && styles.verifyBtnDisabled]}
                   onPress={verifyAccount}
                   disabled={accountNumber.length < acctFmt.minLen}
                 >
-                  <Text style={[
-                    styles.verifyBtnText,
-                    accountNumber.length < acctFmt.minLen && styles.verifyBtnTextDisabled,
-                  ]}>
+                  <Text style={[styles.verifyBtnText, accountNumber.length < acctFmt.minLen && styles.verifyBtnTextDisabled]}>
                     Verify Account
                   </Text>
                 </Pressable>
               )}
+              {acctFmt.manualName && addStep === 'enter_number' && (
+                <Pressable
+                  style={[styles.verifyBtn, accountNumber.length < acctFmt.minLen && styles.verifyBtnDisabled]}
+                  onPress={verifyAccount}
+                  disabled={accountNumber.length < acctFmt.minLen}
+                >
+                  <Text style={[styles.verifyBtnText, accountNumber.length < acctFmt.minLen && styles.verifyBtnTextDisabled]}>
+                    Continue →
+                  </Text>
+                </Pressable>
+              )}
 
-              {/* Verifying spinner */}
+              {/* Verifying spinner (Nigeria only) */}
               {verifying && (
                 <View style={styles.verifyingRow}>
                   <ActivityIndicator color="#005CE6" size="small" />
@@ -390,8 +410,8 @@ export default function PayoutsSettingsScreen() {
                 </View>
               )}
 
-              {/* Confirmed name */}
-              {addStep === 'confirm' && verifiedName ? (
+              {/* Confirm step — Nigeria: show Paystack-verified name */}
+              {addStep === 'confirm' && !acctFmt.manualName && verifiedName ? (
                 <>
                   <View style={styles.divider} />
                   <Text style={styles.stepLabel}>Account Name (Verified)</Text>
@@ -403,17 +423,45 @@ export default function PayoutsSettingsScreen() {
                     Make sure this matches the account you want to receive payouts in.
                   </Text>
                   <View style={styles.confirmActions}>
-                    <GradientButton
-                      title={saving ? 'Linking…' : 'Confirm & Link Account'}
-                      onPress={linkAccount}
-                      loading={saving}
-                    />
+                    <GradientButton title={saving ? 'Linking…' : 'Confirm & Link Account'} onPress={linkAccount} loading={saving} />
                     <Pressable style={styles.cancelBtn} onPress={cancelFlow}>
                       <Text style={styles.cancelText}>Cancel</Text>
                     </Pressable>
                   </View>
                 </>
-              ) : addStep === 'enter_number' && !verifying ? (
+              ) : null}
+
+              {/* Confirm step — Ghana: rider enters their account name manually */}
+              {addStep === 'confirm' && acctFmt.manualName ? (
+                <>
+                  <View style={styles.divider} />
+                  <Text style={styles.stepLabel}>Account Holder Name</Text>
+                  <TextInput
+                    style={styles.acctInput}
+                    placeholder="e.g. Kwame Mensah"
+                    placeholderTextColor="#4A6B8A"
+                    value={manualAccountName}
+                    onChangeText={setManualAccountName}
+                    autoCapitalize="words"
+                    autoFocus
+                  />
+                  <Text style={styles.confirmHint}>
+                    Enter the name exactly as registered with your bank.
+                  </Text>
+                  <View style={styles.confirmActions}>
+                    <GradientButton
+                      title={saving ? 'Linking…' : 'Confirm & Link Account'}
+                      onPress={linkAccount}
+                      loading={saving}
+                    />
+                    <Pressable style={styles.cancelBtn} onPress={() => setAddStep('enter_number')}>
+                      <Text style={styles.cancelText}>Back</Text>
+                    </Pressable>
+                  </View>
+                </>
+              ) : null}
+
+              {addStep === 'enter_number' && !verifying ? (
                 <Pressable style={styles.cancelBtn} onPress={cancelFlow}>
                   <Text style={styles.cancelText}>Cancel</Text>
                 </Pressable>
