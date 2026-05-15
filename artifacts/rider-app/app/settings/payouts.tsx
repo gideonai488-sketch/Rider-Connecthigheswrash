@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StyleSheet, Text, View, TextInput, Alert, ScrollView,
   Pressable, FlatList, ActivityIndicator, Modal,
@@ -50,6 +50,7 @@ export default function PayoutsSettingsScreen() {
 
   const fmt = SUPPORTED.find(c => c.code === selectedCountry) ?? SUPPORTED[0];
   const canLink = !!selectedBank && !!verifiedAccount && !linking && !verifying;
+  const verifyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchBanks = useCallback(async (code: string) => {
     if (banksByCountry[code]?.length) return;
@@ -73,51 +74,64 @@ export default function PayoutsSettingsScreen() {
     }
   }, [banksByCountry]);
 
-  // Auto-verify when account number reaches minimum length
+  // Auto-verify with debounce — fires 600ms after the user stops typing
+  // All logic is inline to avoid stale-closure issues
   useEffect(() => {
+    if (verifyTimerRef.current) clearTimeout(verifyTimerRef.current);
+
     if (!selectedBank || accountNumber.length < fmt.minLen) {
       setVerifiedAccount(null);
       setVerifyError(null);
       return;
     }
-    verifyAccount();
-  }, [accountNumber, selectedBank, fmt.minLen]);
 
-  const verifyAccount = async () => {
-    if (!selectedBank || accountNumber.length < fmt.minLen) return;
+    // Snapshot values into locals so the async callback always uses the right data
+    const bankCode = selectedBank.code;
+    const acctNum = accountNumber;
+    const country = selectedCountry;
+
     setVerifying(true);
     setVerifiedAccount(null);
     setVerifyError(null);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(`${EDGE_BASE}/verify-bank-account`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.access_token}`,
-        },
-        body: JSON.stringify({
-          account_number: accountNumber,
-          bank_code: selectedBank.code,
-          country: selectedCountry,
-        }),
-      });
-      const json = await res.json();
-      if (json.account_name) {
-        setVerifiedAccount({
-          account_name: json.account_name,
-          account_number: json.account_number ?? accountNumber,
-          recipient_code: json.recipient_code,
+
+    verifyTimerRef.current = setTimeout(async () => {
+      try {
+        const sessionResult = await supabase.auth.getSession();
+        const token =
+          sessionResult.data?.session?.access_token ??
+          process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+
+        const res = await fetch(`${EDGE_BASE}/verify-bank-account`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ account_number: acctNum, bank_code: bankCode, country }),
         });
-      } else {
-        setVerifyError(json.error ?? 'Could not verify account. Check the number and try again.');
+
+        const json = await res.json();
+
+        if (!res.ok || !json.account_name) {
+          setVerifyError(json.error ?? `Verification failed (${res.status}). Check the account number.`);
+        } else {
+          setVerifiedAccount({
+            account_name: json.account_name,
+            account_number: json.account_number ?? acctNum,
+            recipient_code: json.recipient_code,
+          });
+        }
+      } catch (e: any) {
+        setVerifyError(e.message ?? 'Network error — please check your connection.');
+      } finally {
+        setVerifying(false);
       }
-    } catch (e: any) {
-      setVerifyError(e.message ?? 'Verification failed.');
-    } finally {
-      setVerifying(false);
-    }
-  };
+    }, 600);
+
+    return () => {
+      if (verifyTimerRef.current) clearTimeout(verifyTimerRef.current);
+    };
+  }, [accountNumber, selectedBank, selectedCountry, fmt.minLen]);
 
   const reset = () => {
     setStep('idle');
@@ -142,10 +156,13 @@ export default function PayoutsSettingsScreen() {
     setLinking(true);
     setStep('linking');
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const sessionResult = await supabase.auth.getSession();
+      const token =
+        sessionResult.data?.session?.access_token ??
+        process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
       const res = await fetch(`${EDGE_BASE}/link-bank-account`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           account_number: verifiedAccount.account_number,
           bank_code: selectedBank.code,
