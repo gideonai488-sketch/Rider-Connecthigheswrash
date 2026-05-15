@@ -9,6 +9,8 @@ import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
+import { useRider } from "@/context/RiderContext";
+import { IncomingJobSheet } from "@/components/IncomingJobSheet";
 import { supabase } from "@/lib/supabase";
 
 function NativeTabLayout({ unreadCount }: { unreadCount: number }) {
@@ -136,30 +138,48 @@ function ClassicTabLayout({ unreadCount }: { unreadCount: number }) {
 
 export default function TabLayout() {
   const { user } = useAuth();
+  const { incomingJob, acceptJob, rejectJob } = useRider();
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     if (!user) return;
-    
+
     const fetchUnread = async () => {
-      const { count } = await supabase.from('notifications').select('*', { count: 'exact', head: true }).eq('user_id', user.id).eq('read', false);
+      const { count } = await supabase
+        .from('notifications')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('read', false);
       setUnreadCount(count || 0);
     };
-    
+
     fetchUnread();
 
-    const sub = supabase.channel('public:notifications')
+    const sub = supabase
+      .channel('public:notifications')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, () => {
         fetchUnread();
-      }).subscribe();
-      
-    return () => {
-      supabase.removeChannel(sub);
-    };
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(sub); };
   }, [user]);
 
-  if (isLiquidGlassAvailable()) {
-    return <NativeTabLayout unreadCount={unreadCount} />;
-  }
-  return <ClassicTabLayout unreadCount={unreadCount} />;
+  const TabContent = isLiquidGlassAvailable()
+    ? <NativeTabLayout unreadCount={unreadCount} />
+    : <ClassicTabLayout unreadCount={unreadCount} />;
+
+  return (
+    <>
+      {TabContent}
+      {incomingJob && (
+        <IncomingJobSheet
+          key={incomingJob.id}
+          job={incomingJob}
+          onAccept={() => acceptJob(incomingJob.id)}
+          onReject={() => rejectJob(incomingJob.id)}
+        />
+      )}
+    </>
+  );
 }
