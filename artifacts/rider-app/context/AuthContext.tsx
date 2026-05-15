@@ -89,9 +89,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Navigation gate: just needs a rider row (docs are optional)
   const isReadyToWork = !!rider;
 
-  // Riders can go online as long as they have at least one linked payout account.
-  // KYC document approval is encouraged but not required to start taking jobs.
-  const canGoOnline = !!(rider && payoutAccounts.length > 0);
+  // Riders can go online freely — no bank or KYC requirement to start taking jobs.
+  const canGoOnline = !!rider;
 
   return (
     <AuthContext.Provider value={{ session, user, profile, rider, riderDocuments, payoutAccounts, isLoading, isReadyToWork, canGoOnline, refreshRider, signOut }}>

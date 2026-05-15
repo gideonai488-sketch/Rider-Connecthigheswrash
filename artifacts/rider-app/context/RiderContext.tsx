@@ -121,8 +121,8 @@ export function RiderProvider({ children }: { children: React.ReactNode }) {
     if (!isOnline && !canGoOnline) {
       const { Alert } = await import('react-native');
       Alert.alert(
-        'Bank Account Required',
-        'You need to link a payout bank account before going online. Add one from Profile → Payout Accounts.',
+        'Profile Incomplete',
+        'Please complete your profile before going online.',
         [{ text: 'OK' }]
       );
       return;
