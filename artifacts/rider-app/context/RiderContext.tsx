@@ -121,8 +121,8 @@ export function RiderProvider({ children }: { children: React.ReactNode }) {
     if (!isOnline && !canGoOnline) {
       const { Alert } = await import('react-native');
       Alert.alert(
-        'Profile Incomplete',
-        'You need approved documents and a linked payout account before going online. Complete your KYC from Profile → Documents.',
+        'Bank Account Required',
+        'You need to link a payout bank account before going online. Add one from Profile → Payout Accounts.',
         [{ text: 'OK' }]
       );
       return;

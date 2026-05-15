@@ -8,7 +8,6 @@ import { supabase } from '@/lib/supabase';
 import { GradientButton } from '@/components/GradientButton';
 import { Feather } from '@expo/vector-icons';
 
-const EDGE_BASE = process.env.EXPO_PUBLIC_EDGE_FUNCTIONS_BASE_URL!;
 const PAYSTACK_PK = process.env.EXPO_PUBLIC_PAYSTACK_PUBLIC_KEY!;
 
 interface PaystackBank { id: number; name: string; code: string; }
@@ -74,18 +73,19 @@ export default function PayoutsSettingsScreen() {
     }
   }, [banksByCountry]);
 
-  // Auto-verify with debounce — fires 600ms after the user stops typing
-  // All logic is inline to avoid stale-closure issues
+  // Auto-verify with debounce — fires 600ms after the user stops typing.
+  // Uses supabase.functions.invoke() so auth is handled automatically.
   useEffect(() => {
     if (verifyTimerRef.current) clearTimeout(verifyTimerRef.current);
 
     if (!selectedBank || accountNumber.length < fmt.minLen) {
       setVerifiedAccount(null);
       setVerifyError(null);
+      setVerifying(false);
       return;
     }
 
-    // Snapshot values into locals so the async callback always uses the right data
+    // Snapshot into locals — async callback must not close over stale state
     const bankCode = selectedBank.code;
     const acctNum = accountNumber;
     const country = selectedCountry;
@@ -96,29 +96,18 @@ export default function PayoutsSettingsScreen() {
 
     verifyTimerRef.current = setTimeout(async () => {
       try {
-        const sessionResult = await supabase.auth.getSession();
-        const token =
-          sessionResult.data?.session?.access_token ??
-          process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-
-        const res = await fetch(`${EDGE_BASE}/verify-bank-account`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ account_number: acctNum, bank_code: bankCode, country }),
+        const { data, error } = await supabase.functions.invoke('verify-bank-account', {
+          body: { account_number: acctNum, bank_code: bankCode, country },
         });
 
-        const json = await res.json();
-
-        if (!res.ok || !json.account_name) {
-          setVerifyError(json.error ?? `Verification failed (${res.status}). Check the account number.`);
+        if (error || !data?.account_name) {
+          const msg = error?.message ?? data?.error ?? 'Could not verify account. Check the number and try again.';
+          setVerifyError(msg);
         } else {
           setVerifiedAccount({
-            account_name: json.account_name,
-            account_number: json.account_number ?? acctNum,
-            recipient_code: json.recipient_code,
+            account_name: data.account_name,
+            account_number: data.account_number ?? acctNum,
+            recipient_code: data.recipient_code,
           });
         }
       } catch (e: any) {
@@ -156,14 +145,8 @@ export default function PayoutsSettingsScreen() {
     setLinking(true);
     setStep('linking');
     try {
-      const sessionResult = await supabase.auth.getSession();
-      const token =
-        sessionResult.data?.session?.access_token ??
-        process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-      const res = await fetch(`${EDGE_BASE}/link-bank-account`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
+      const { data, error } = await supabase.functions.invoke('link-bank-account', {
+        body: {
           account_number: verifiedAccount.account_number,
           bank_code: selectedBank.code,
           bank_name: selectedBank.name,
@@ -171,16 +154,17 @@ export default function PayoutsSettingsScreen() {
           recipient_code: verifiedAccount.recipient_code,
           set_default: payoutAccounts.length === 0,
           country: selectedCountry,
-        }),
+        },
       });
-      const json = await res.json();
-      if (json.account) {
+
+      if (error || !data?.account) {
+        setStep('enter_number');
+        const msg = error?.message ?? data?.error ?? 'Could not link account. Check the account number and try again.';
+        Alert.alert('Link Failed', msg);
+      } else {
         await refreshRider();
         reset();
         Alert.alert('Bank Linked!', `${selectedBank.name} ••••${accountNumber.slice(-4)} is now connected.`);
-      } else {
-        setStep('enter_number');
-        Alert.alert('Link Failed', json.error ?? 'Could not link account. Check the account number and try again.');
       }
     } catch (e: any) {
       setStep('enter_number');
