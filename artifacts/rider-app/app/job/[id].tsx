@@ -30,9 +30,11 @@ function currencySymbol(c?: string | null) {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; nextLabel: string }> = {
-  assigned:       { label: 'Go to Customer — Pickup',     color: '#005CE6', nextLabel: 'Confirm Pickup from Customer' },
-  ready_for_rider:{ label: 'Go to Kandy Shop — Pickup',  color: '#F59E0B', nextLabel: 'Confirm Pickup from Kandy Shop' },
-  picked_up:      { label: 'Head to Merchant — Drop-off', color: '#00875A', nextLabel: 'Mark as Delivered' },
+  assigned:        { label: 'Go to Customer — Pickup',     color: '#005CE6', nextLabel: 'Confirm Pickup from Customer' },
+  ready_for_rider: { label: 'Go to Kandy Shop — Pickup',  color: '#F59E0B', nextLabel: 'Confirm Pickup from Kandy Shop' },
+  picked_up:       { label: 'Head to Merchant — Drop-off', color: '#00875A', nextLabel: 'Mark as Delivered' },
+  at_merchant:     { label: 'At Merchant — Awaiting',     color: '#7C3AED', nextLabel: 'Mark as Delivered' },
+  broadcast:       { label: 'Waiting for Confirmation',   color: '#6B7280', nextLabel: '' },
 };
 
 // ── screen ───────────────────────────────────────────────────────────────────
@@ -124,22 +126,23 @@ export default function JobDetailScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.7,
     });
-    if (!result.canceled && result.assets?.[0] && user && order) {
-      setActionLoading(true);
-      try {
-        const uri = result.assets[0].uri;
-        const filename = `${Date.now()}.jpg`;
-        const fileExt = uri.split('.').pop()?.toLowerCase() ?? 'jpeg';
-        const fileData = { uri, type: `image/${fileExt}`, name: filename } as any;
-        await supabase.storage.from('order-proof').upload(`${order.id}/delivered/${filename}`, fileData, { upsert: true });
-        await updateStatus('delivered', 'delivered', 'Order delivered');
-      } catch (e: any) {
-        Alert.alert('Upload Failed', e.message);
-      } finally {
-        setActionLoading(false);
-      }
-    } else {
+    if (result.canceled || !result.assets?.[0]) {
+      // User cancelled — do NOT deliver without proof
+      return;
+    }
+    if (!user || !order) return;
+    setActionLoading(true);
+    try {
+      const uri = result.assets[0].uri;
+      const filename = `${Date.now()}.jpg`;
+      const fileExt = uri.split('.').pop()?.toLowerCase() ?? 'jpeg';
+      const fileData = { uri, type: `image/${fileExt}`, name: filename } as any;
+      await supabase.storage.from('order-proof').upload(`${order.id}/delivered/${filename}`, fileData, { upsert: true });
       await updateStatus('delivered', 'delivered', 'Order delivered');
+    } catch (e: any) {
+      Alert.alert('Upload Failed', e.message);
+    } finally {
+      setActionLoading(false);
     }
   };
 

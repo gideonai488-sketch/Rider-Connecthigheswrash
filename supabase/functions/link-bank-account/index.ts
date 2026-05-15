@@ -7,7 +7,6 @@ const corsHeaders = {
 
 const PAYSTACK_BASE = 'https://api.paystack.co'
 
-// Paystack recipient type + currency per country ISO-2 code
 const COUNTRY_CONFIG: Record<string, { type: string; currency: string }> = {
   NG: { type: 'nuban',  currency: 'NGN' },
   GH: { type: 'ghipss', currency: 'GHS' },
@@ -52,25 +51,38 @@ Deno.serve(async (req) => {
       account_number,
       bank_code,
       bank_name,
-      account_name,
+      account_name: providedAccountName,
       set_default,
       country = 'NG',
       recipient_code: existingRecipientCode,
     } = await req.json()
 
-    if (!account_number || !bank_code || !bank_name || !account_name) {
+    if (!account_number || !bank_code || !bank_name) {
       return new Response(
-        JSON.stringify({ error: 'account_number, bank_code, bank_name, account_name are required' }),
+        JSON.stringify({ error: 'account_number, bank_code and bank_name are required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
     const cfg = COUNTRY_CONFIG[country] ?? COUNTRY_CONFIG.NG
 
-    // Re-use recipient_code from verify step if provided (avoids duplicate Paystack call)
     let recipient_code: string = existingRecipientCode ?? ''
+    let account_name: string = providedAccountName?.trim() ?? ''
 
     if (!recipient_code) {
+      // For Nigeria: resolve account name first via /bank/resolve (no side effects)
+      if (cfg.type === 'nuban' && !account_name) {
+        const resolveRes = await fetch(
+          `${PAYSTACK_BASE}/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`,
+          { headers: { Authorization: `Bearer ${secret}` } }
+        )
+        const resolveData = await resolveRes.json()
+        if (resolveData.status && resolveData.data?.account_name) {
+          account_name = resolveData.data.account_name
+        }
+      }
+
+      // Create transfer recipient
       const recipientRes = await fetch(`${PAYSTACK_BASE}/transferrecipient`, {
         method: 'POST',
         headers: {
@@ -79,7 +91,7 @@ Deno.serve(async (req) => {
         },
         body: JSON.stringify({
           type: cfg.type,
-          name: account_name,
+          name: account_name || 'Account Holder',
           account_number,
           bank_code,
           currency: cfg.currency,
@@ -93,6 +105,12 @@ Deno.serve(async (req) => {
         )
       }
       recipient_code = recipientData.data.recipient_code
+
+      // For non-NUBAN countries, extract account name from recipient response
+      if (!account_name) {
+        const details = recipientData.data?.details ?? {}
+        account_name = details.account_name || recipientData.data?.name || 'Account Holder'
+      }
     }
 
     const { data: existingAccounts } = await supabase

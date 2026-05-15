@@ -80,29 +80,29 @@ export default function SignUpScreen() {
       }
 
       if (data.user) {
-        // Save all fields to both tables — don't let DB errors block navigation
-        try {
-          await Promise.all([
-            supabase.from('profiles').upsert({
-              id: data.user.id,
-              full_name: fullName,
-              email,
-              phone: fullPhone,
-              country: selectedCountry?.name ?? '',
-              country_code: selectedCountry?.code ?? '',
-              city,
-              area,
-              currency,
-            }),
-            supabase.from('riders').upsert({
-              id: data.user.id,
-              city,
-              area,
-              country_code: selectedCountry?.code ?? '',
-            }),
-          ]);
-        } catch (_dbErr) {
-          // non-fatal — profile can be completed later
+        // Save all fields to both tables
+        const [profileResult, riderResult] = await Promise.all([
+          supabase.from('profiles').upsert({
+            id: data.user.id,
+            full_name: fullName,
+            email,
+            phone: fullPhone,
+            country: selectedCountry?.name ?? '',
+            country_code: selectedCountry?.code ?? '',
+            city,
+            area,
+            currency,
+          }),
+          supabase.from('riders').upsert({
+            id: data.user.id,
+            city,
+            area,
+            country_code: selectedCountry?.code ?? '',
+          }),
+        ]);
+        if (profileResult.error || riderResult.error) {
+          const msg = profileResult.error?.message ?? riderResult.error?.message ?? 'Profile setup failed.';
+          Alert.alert('Account Warning', `Your account was created but we could not save all your details: ${msg}\n\nYou can update them from your profile.`);
         }
 
         // Trigger SMS OTP via Prelude edge function

@@ -128,18 +128,45 @@ export function RiderProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     const newStatus = !isOnline;
+    // Optimistic update
     setIsOnline(newStatus);
-    await supabase.from('riders').update({ is_online: newStatus }).eq('id', user.id);
+    const { error } = await supabase.from('riders').update({ is_online: newStatus }).eq('id', user.id);
+    if (error) {
+      // Rollback if the update failed
+      setIsOnline(!newStatus);
+      const { Alert } = await import('react-native');
+      Alert.alert('Error', 'Could not update your status. Please try again.');
+      return;
+    }
     await refreshRider();
   };
 
   // Rider accepts the incoming broadcast job
   const acceptJob = async (orderId: string) => {
     if (!user) return;
-    await supabase
+    // Guard: only accept if the order is still in broadcast status
+    const { data: current } = await supabase
+      .from('hw_orders')
+      .select('status')
+      .eq('id', orderId)
+      .single();
+    if (current?.status !== 'broadcast') {
+      setIncomingJob(null);
+      const { Alert } = await import('react-native');
+      Alert.alert('Job Unavailable', 'This job has already been taken. Stay online for the next one.');
+      return;
+    }
+    const { error } = await supabase
       .from('hw_orders')
       .update({ status: 'assigned', rider_id: user.id })
-      .eq('id', orderId);
+      .eq('id', orderId)
+      .eq('status', 'broadcast'); // double-guard at DB level
+    if (error) {
+      setIncomingJob(null);
+      const { Alert } = await import('react-native');
+      Alert.alert('Job Unavailable', 'This job could not be accepted. It may have been assigned to another rider.');
+      return;
+    }
     setIncomingJob(null);
     setActiveOrderId(orderId);
   };

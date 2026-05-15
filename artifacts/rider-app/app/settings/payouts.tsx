@@ -23,6 +23,12 @@ const SUPPORTED = [
   { code: 'GH', label: '🇬🇭 Ghana',   minLen: 10, maxLen: 16, hint: '10–16 digit account number' },
 ];
 
+interface VerifiedAccount {
+  account_name: string;
+  account_number: string;
+  recipient_code?: string;
+}
+
 export default function PayoutsSettingsScreen() {
   const { user, profile, payoutAccounts, refreshRider } = useAuth();
 
@@ -38,8 +44,12 @@ export default function PayoutsSettingsScreen() {
   const [accountNumber, setAccountNumber] = useState('');
   const [linking, setLinking] = useState(false);
 
+  const [verifying, setVerifying] = useState(false);
+  const [verifiedAccount, setVerifiedAccount] = useState<VerifiedAccount | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+
   const fmt = SUPPORTED.find(c => c.code === selectedCountry) ?? SUPPORTED[0];
-  const canLink = !!selectedBank && accountNumber.length >= fmt.minLen && !linking;
+  const canLink = !!selectedBank && !!verifiedAccount && !linking && !verifying;
 
   const fetchBanks = useCallback(async (code: string) => {
     if (banksByCountry[code]?.length) return;
@@ -63,12 +73,72 @@ export default function PayoutsSettingsScreen() {
     }
   }, [banksByCountry]);
 
-  const reset = () => { setStep('idle'); setSelectedBank(null); setAccountNumber(''); setBankSearch(''); };
+  // Auto-verify when account number reaches minimum length
+  useEffect(() => {
+    if (!selectedBank || accountNumber.length < fmt.minLen) {
+      setVerifiedAccount(null);
+      setVerifyError(null);
+      return;
+    }
+    verifyAccount();
+  }, [accountNumber, selectedBank, fmt.minLen]);
 
-  const pickBank = (bank: PaystackBank) => { setSelectedBank(bank); setBankSearch(''); setAccountNumber(''); setStep('enter_number'); };
+  const verifyAccount = async () => {
+    if (!selectedBank || accountNumber.length < fmt.minLen) return;
+    setVerifying(true);
+    setVerifiedAccount(null);
+    setVerifyError(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${EDGE_BASE}/verify-bank-account`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session?.access_token}`,
+        },
+        body: JSON.stringify({
+          account_number: accountNumber,
+          bank_code: selectedBank.code,
+          country: selectedCountry,
+        }),
+      });
+      const json = await res.json();
+      if (json.account_name) {
+        setVerifiedAccount({
+          account_name: json.account_name,
+          account_number: json.account_number ?? accountNumber,
+          recipient_code: json.recipient_code,
+        });
+      } else {
+        setVerifyError(json.error ?? 'Could not verify account. Check the number and try again.');
+      }
+    } catch (e: any) {
+      setVerifyError(e.message ?? 'Verification failed.');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const reset = () => {
+    setStep('idle');
+    setSelectedBank(null);
+    setAccountNumber('');
+    setBankSearch('');
+    setVerifiedAccount(null);
+    setVerifyError(null);
+  };
+
+  const pickBank = (bank: PaystackBank) => {
+    setSelectedBank(bank);
+    setBankSearch('');
+    setAccountNumber('');
+    setVerifiedAccount(null);
+    setVerifyError(null);
+    setStep('enter_number');
+  };
 
   const linkAccount = async () => {
-    if (!user || !selectedBank || !canLink) return;
+    if (!user || !selectedBank || !verifiedAccount || !canLink) return;
     setLinking(true);
     setStep('linking');
     try {
@@ -77,10 +147,11 @@ export default function PayoutsSettingsScreen() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
         body: JSON.stringify({
-          account_number: accountNumber,
+          account_number: verifiedAccount.account_number,
           bank_code: selectedBank.code,
           bank_name: selectedBank.name,
-          account_name: '',          // edge function resolves via Paystack
+          account_name: verifiedAccount.account_name,
+          recipient_code: verifiedAccount.recipient_code,
           set_default: payoutAccounts.length === 0,
           country: selectedCountry,
         }),
@@ -89,7 +160,7 @@ export default function PayoutsSettingsScreen() {
       if (json.account) {
         await refreshRider();
         reset();
-        Alert.alert('✅ Bank Linked!', `${selectedBank.name} ••••${accountNumber.slice(-4)} is now connected.`);
+        Alert.alert('Bank Linked!', `${selectedBank.name} ••••${accountNumber.slice(-4)} is now connected.`);
       } else {
         setStep('enter_number');
         Alert.alert('Link Failed', json.error ?? 'Could not link account. Check the account number and try again.');
@@ -228,13 +299,40 @@ export default function PayoutsSettingsScreen() {
                 placeholder={'0'.repeat(fmt.minLen)}
                 placeholderTextColor="#4A6B8A"
                 value={accountNumber}
-                onChangeText={v => setAccountNumber(v.replace(/\D/g, '').slice(0, fmt.maxLen))}
+                onChangeText={v => {
+                  setVerifiedAccount(null);
+                  setVerifyError(null);
+                  setAccountNumber(v.replace(/\D/g, '').slice(0, fmt.maxLen));
+                }}
                 keyboardType="numeric"
                 maxLength={fmt.maxLen}
                 editable={!linking}
                 autoFocus
               />
               <Text style={styles.hint}>{fmt.hint} · {accountNumber.length}/{fmt.maxLen}</Text>
+
+              {/* Verification status */}
+              {verifying && (
+                <View style={styles.verifyRow}>
+                  <ActivityIndicator color="#005CE6" size="small" />
+                  <Text style={styles.verifyText}>Verifying account…</Text>
+                </View>
+              )}
+              {verifiedAccount && !verifying && (
+                <View style={[styles.verifyRow, styles.verifySuccess]}>
+                  <Feather name="check-circle" size={16} color="#00875A" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.verifySuccessName}>{verifiedAccount.account_name}</Text>
+                    <Text style={styles.verifySuccessLabel}>Account verified</Text>
+                  </View>
+                </View>
+              )}
+              {verifyError && !verifying && (
+                <View style={[styles.verifyRow, styles.verifyFail]}>
+                  <Feather name="alert-circle" size={16} color="#D32F2F" />
+                  <Text style={styles.verifyFailText}>{verifyError}</Text>
+                </View>
+              )}
 
               {linking && (
                 <View style={styles.linkingRow}>
@@ -309,6 +407,15 @@ const styles = StyleSheet.create({
   numInputLocked: { backgroundColor: '#F0F4FA', color: '#4A6B8A' },
   hint: { color: '#4A6B8A', fontSize: 12, marginTop: 6 },
   divider: { height: 1, backgroundColor: '#C5D9F5', marginVertical: 16 },
+
+  verifyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, padding: 12, backgroundColor: '#EDF3FF', borderRadius: 12 },
+  verifyText: { color: '#005CE6', fontSize: 13 },
+  verifySuccess: { backgroundColor: '#E8F5E9' },
+  verifySuccessName: { color: '#00875A', fontSize: 14, fontWeight: '700' },
+  verifySuccessLabel: { color: '#00875A', fontSize: 12, marginTop: 1 },
+  verifyFail: { backgroundColor: '#FFF5F5' },
+  verifyFailText: { color: '#D32F2F', fontSize: 13, flex: 1 },
+
   linkingRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, padding: 12, backgroundColor: '#EDF3FF', borderRadius: 12 },
   linkingText: { color: '#005CE6', fontSize: 13, fontWeight: '600' },
   cancelBtn: { alignItems: 'center', paddingVertical: 14 },
