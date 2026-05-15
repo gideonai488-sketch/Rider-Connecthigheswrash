@@ -5,13 +5,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import MapboxMap from '@/components/MapboxMap';
+import { OnlineToggle } from '@/components/OnlineToggle';
 import { useAuth } from '@/context/AuthContext';
 import { useRider } from '@/context/RiderContext';
 import { supabase } from '@/lib/supabase';
 import { Order } from '@/types';
 
 export default function MapScreen() {
-  const { currentLocation, isOnline } = useRider();
+  const { currentLocation, isOnline, toggleOnline } = useRider();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const [activeJob, setActiveJob] = useState<Order | null>(null);
@@ -57,11 +58,11 @@ export default function MapScreen() {
       ? { lat: activeJob.merchant_lat, lng: activeJob.merchant_lng }
       : null;
 
-  const statusLabel =
-    activeJob?.status === 'assigned'       ? 'Head to customer for pickup' :
-    activeJob?.status === 'ready_for_rider'? 'Head to Kandy shop for pickup' :
-    activeJob?.status === 'picked_up'      ? 'Head to merchant for drop-off' :
-    isOnline ? 'Waiting for a job…' : 'You\'re offline';
+  const jobStatusText =
+    activeJob?.status === 'assigned'        ? 'Head to customer for pickup' :
+    activeJob?.status === 'ready_for_rider' ? 'Head to Kandy shop for pickup' :
+    activeJob?.status === 'picked_up'       ? 'Head to merchant for drop-off' :
+    null;
 
   return (
     <View style={styles.container}>
@@ -72,14 +73,16 @@ export default function MapScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Status pill */}
-      <View style={[styles.pill, { top: insets.top + 12 }]}>
-        <View style={[styles.pillDot, { backgroundColor: isOnline ? '#00875A' : '#9CA3AF' }]} />
-        <Text style={styles.pillText}>{statusLabel}</Text>
-      </View>
+      {/* ── Top status pill ── */}
+      {jobStatusText && (
+        <View style={[styles.pill, { top: insets.top + 12 }]}>
+          <View style={styles.pillDotActive} />
+          <Text style={styles.pillText}>{jobStatusText}</Text>
+        </View>
+      )}
 
-      {/* Legend */}
-      <View style={[styles.legend, { top: insets.top + 60 }]}>
+      {/* ── Legend ── */}
+      <View style={[styles.legend, { top: insets.top + (jobStatusText ? 60 : 12) }]}>
         <View style={styles.legendRow}>
           <View style={[styles.legendDot, { backgroundColor: '#005CE6' }]} />
           <Text style={styles.legendLabel}>You</Text>
@@ -94,7 +97,7 @@ export default function MapScreen() {
         </View>
       </View>
 
-      {/* Active job card */}
+      {/* ── Active job card ── */}
       {activeJob && (
         <Pressable
           style={[styles.jobCard, { bottom: insets.bottom + 90 }]}
@@ -128,7 +131,6 @@ export default function MapScreen() {
             </View>
           </View>
 
-          {/* Stop sequence */}
           <View style={styles.stops}>
             <View style={styles.stopRow}>
               <View style={[styles.stopDot, { backgroundColor: '#00875A' }]} />
@@ -142,6 +144,19 @@ export default function MapScreen() {
           </View>
         </Pressable>
       )}
+
+      {/* ── Online / Offline toggle — shown when no active job ── */}
+      {!activeJob && (
+        <View style={[styles.toggleBlock, { bottom: insets.bottom + 90 }]}>
+          <OnlineToggle isOnline={isOnline} onToggle={toggleOnline} size="large" />
+          {!isOnline && (
+            <Text style={styles.offlineHint}>Go online to start receiving delivery requests</Text>
+          )}
+          {isOnline && (
+            <Text style={styles.onlineHint}>You're online — waiting for a job nearby…</Text>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -150,73 +165,62 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#EDF3FF' },
 
   pill: {
-    position: 'absolute',
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    position: 'absolute', alignSelf: 'center',
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.97)',
+    paddingHorizontal: 18, paddingVertical: 9,
     borderRadius: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 4,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12, shadowRadius: 6, elevation: 4,
   },
-  pillDot: { width: 8, height: 8, borderRadius: 4 },
-  pillText: { color: '#071929', fontWeight: '600', fontSize: 13 },
+  pillDotActive: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#00875A' },
+  pillText: { color: '#071929', fontWeight: '700', fontSize: 13 },
 
   legend: {
-    position: 'absolute',
-    right: 12,
+    position: 'absolute', right: 12,
     backgroundColor: 'rgba(255,255,255,0.95)',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    gap: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, gap: 6,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1, shadowRadius: 4, elevation: 3,
   },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
   legendLabel: { color: '#071929', fontSize: 12, fontWeight: '500' },
 
+  // Active job card
   jobCard: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 18,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-    gap: 14,
+    position: 'absolute', left: 16, right: 16,
+    backgroundColor: '#FFFFFF', borderRadius: 20, padding: 18,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15, shadowRadius: 12, elevation: 8, gap: 14,
   },
   jobCardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   jobCardTitle: { color: '#071929', fontSize: 16, fontWeight: '700' },
   jobCardChevron: {
     width: 28, height: 28, borderRadius: 14,
-    backgroundColor: '#EDF3FF',
-    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#EDF3FF', alignItems: 'center', justifyContent: 'center',
   },
-
   jobCardRow: { flexDirection: 'row', alignItems: 'center' },
   jobCardStat: { flex: 1, alignItems: 'center', gap: 2 },
   jobCardStatLabel: { color: '#4A6B8A', fontSize: 11 },
   jobCardStatValue: { color: '#071929', fontSize: 15, fontWeight: '700' },
   jobCardDivider: { width: 1, height: 32, backgroundColor: '#EDF3FF' },
-
   stops: { gap: 0 },
   stopRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stopDot: { width: 10, height: 10, borderRadius: 5, flexShrink: 0 },
   stopText: { color: '#071929', fontSize: 13, flex: 1 },
   stopLine: { width: 1, height: 14, backgroundColor: '#C5D9F5', marginLeft: 4, marginVertical: 2 },
+
+  // Online/offline toggle block
+  toggleBlock: {
+    position: 'absolute', left: 16, right: 16,
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 20,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12, shadowRadius: 14, elevation: 8,
+  },
+  offlineHint: { color: '#4A6B8A', textAlign: 'center', fontSize: 13 },
+  onlineHint: { color: '#00875A', textAlign: 'center', fontSize: 13, fontWeight: '600' },
 });
