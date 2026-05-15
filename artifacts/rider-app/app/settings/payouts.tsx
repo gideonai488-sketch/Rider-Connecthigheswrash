@@ -100,9 +100,18 @@ export default function PayoutsSettingsScreen() {
           body: { account_number: acctNum, bank_code: bankCode, country },
         });
 
-        if (error || !data?.account_name) {
-          const msg = error?.message ?? data?.error ?? 'Could not verify account. Check the number and try again.';
+        if (error) {
+          // Extract the real error body from FunctionsHttpError
+          let msg = error.message ?? 'Could not verify account.';
+          try {
+            if (typeof (error as any).context?.json === 'function') {
+              const body = await (error as any).context.json();
+              msg = body?.error ?? body?.message ?? msg;
+            }
+          } catch {}
           setVerifyError(msg);
+        } else if (!data?.account_name) {
+          setVerifyError(data?.error ?? 'Could not verify account. Check the number and try again.');
         } else {
           setVerifiedAccount({
             account_name: data.account_name,
@@ -157,10 +166,22 @@ export default function PayoutsSettingsScreen() {
         },
       });
 
-      if (error || !data?.account) {
+      let linkErr = '';
+      if (error) {
+        linkErr = error.message ?? 'Could not link account.';
+        try {
+          if (typeof (error as any).context?.json === 'function') {
+            const body = await (error as any).context.json();
+            linkErr = body?.error ?? body?.message ?? linkErr;
+          }
+        } catch {}
+      } else if (!data?.account) {
+        linkErr = data?.error ?? 'Could not link account. Check the account number and try again.';
+      }
+
+      if (linkErr) {
         setStep('enter_number');
-        const msg = error?.message ?? data?.error ?? 'Could not link account. Check the account number and try again.';
-        Alert.alert('Link Failed', msg);
+        Alert.alert('Link Failed', linkErr);
       } else {
         await refreshRider();
         reset();
